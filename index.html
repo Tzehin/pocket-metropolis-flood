@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Pocket Metropolis: Flood Resilience Edition</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     body {
@@ -14,8 +13,8 @@
       margin: 0;
       padding: 0;
       overflow: hidden;
-      background: #0b1120;
-      color: #f8fafc;
+      background: #5bc0f8;
+      color: #0f172a;
       touch-action: none;
     }
     canvas {
@@ -23,151 +22,239 @@
       width: 100%;
       height: 100%;
     }
-    @keyframes pulse-border {
-      0%, 100% { border-color: rgba(245, 158, 11, 0.95); box-shadow: 0 0 12px rgba(245, 158, 11, 0.35); }
-      50% { border-color: rgba(239, 68, 68, 0.95); box-shadow: 0 0 18px rgba(239, 68, 68, 0.65); }
-    }
-    .alert-pulse {
-      animation: pulse-border 1.2s infinite ease-in-out;
-    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="w-screen h-screen flex flex-col justify-between relative overflow-hidden">
+<body class="w-screen h-screen relative overflow-hidden">
 
-  <!-- TOP HUD: STATS, WEATHER RADAR, ALWAYS-VISIBLE GOAL STRIP & 3-MODE VIEW SWITCHER -->
-  <header class="z-20 w-full px-2 sm:px-3 pt-2 pointer-events-none flex flex-col gap-1.5">
-    <!-- Row 1: City Metrics & Weather Radar -->
-    <div class="pointer-events-auto bg-slate-900/95 backdrop-blur-md border border-slate-700/80 rounded-2xl px-3 py-1.5 shadow-xl flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
-        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center font-extrabold text-white text-xs shadow">
-          PM
-        </div>
-        <div>
-          <div class="flex items-center gap-1.5">
-            <span class="font-bold text-xs sm:text-sm text-white">Pocket Metropolis</span>
-            <span id="hud-level-badge" class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40">Lv.1</span>
+  <!-- MAIN ISOMETRIC CITY CANVAS -->
+  <canvas id="gameCanvas" class="fixed inset-0 z-0"></canvas>
+
+  <!-- TOP HUD & VIEW SWITCHER -->
+  <header class="fixed top-2 left-2 right-2 z-20 pointer-events-none flex flex-col gap-1.5">
+    <div class="flex flex-wrap items-center justify-between gap-1.5">
+      <!-- Resource Pills -->
+      <div class="pointer-events-auto flex flex-wrap items-center gap-1.5">
+        <div class="bg-white/95 backdrop-blur-md border border-white rounded-2xl px-2.5 py-1 shadow-sm flex items-center gap-1.5">
+          <span class="text-sm">💰</span>
+          <div>
+            <div id="hud-money" class="text-xs sm:text-sm font-black text-slate-900 leading-tight">$1,200</div>
+            <div id="hud-income" class="text-[10px] font-bold text-emerald-600 leading-none">+$0.0/s</div>
           </div>
-          <div class="w-24 sm:w-32 h-1.5 bg-slate-800 rounded-full overflow-hidden mt-0.5">
-            <div id="hud-xp-bar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-400 transition-all duration-300" style="width: 5%"></div>
+        </div>
+
+        <div class="bg-white/95 backdrop-blur-md border border-white rounded-2xl px-2.5 py-1 shadow-sm flex items-center gap-1.5">
+          <span class="text-sm">👥</span>
+          <div>
+            <div class="text-[9px] font-extrabold uppercase text-slate-400 leading-none">Citizens</div>
+            <div id="hud-pop" class="text-xs sm:text-sm font-black text-slate-800 leading-tight">0</div>
+          </div>
+        </div>
+
+        <div class="bg-white/95 backdrop-blur-md border border-white rounded-2xl px-2.5 py-1 shadow-sm flex items-center gap-1.5">
+          <span id="hud-happy-icon" class="text-sm">😊</span>
+          <div>
+            <div class="text-[9px] font-extrabold uppercase text-slate-400 leading-none">Happy</div>
+            <div id="hud-happy" class="text-xs sm:text-sm font-black text-slate-800 leading-tight">75%</div>
+          </div>
+        </div>
+
+        <div class="bg-white/95 backdrop-blur-md border border-white rounded-2xl px-2.5 py-1 shadow-sm flex items-center gap-1.5">
+          <span class="text-sm">⚡</span>
+          <div>
+            <div class="text-[9px] font-extrabold uppercase text-slate-400 leading-none">Power</div>
+            <div id="hud-power" class="text-xs sm:text-sm font-black text-slate-800 leading-tight">0/0</div>
+          </div>
+        </div>
+
+        <div class="bg-white/95 backdrop-blur-md border border-white rounded-2xl px-2.5 py-1 shadow-sm flex items-center gap-1.5">
+          <span class="text-sm">💧</span>
+          <div>
+            <div class="text-[9px] font-extrabold uppercase text-slate-400 leading-none">Water</div>
+            <div id="hud-water" class="text-xs sm:text-sm font-black text-slate-800 leading-tight">0/0</div>
+          </div>
+        </div>
+
+        <div id="hud-flood-card" class="bg-white/95 backdrop-blur-md border border-white rounded-2xl px-2.5 py-1 shadow-sm flex items-center gap-1.5 transition">
+          <span class="text-sm">🌊</span>
+          <div>
+            <div class="text-[9px] font-extrabold uppercase text-slate-400 leading-none">Flood Limit</div>
+            <div id="hud-flood" class="text-xs sm:text-sm font-black text-slate-800 leading-tight">0%/45%</div>
+          </div>
+        </div>
+
+        <div class="bg-white/95 backdrop-blur-md border border-white rounded-2xl px-2.5 py-1 shadow-sm flex items-center gap-2">
+          <span id="hud-level" class="px-1.5 py-0.5 rounded-lg bg-purple-600 text-white text-[10px] font-black">Lv.1</span>
+          <div class="w-12 sm:w-16 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+            <div id="hud-xp-bar" class="h-full bg-purple-500 transition-all" style="width: 0%"></div>
           </div>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
-        <div class="bg-slate-800/90 border border-slate-700/70 rounded-xl px-2 py-1 flex items-center gap-1">
-          <span class="text-emerald-400 font-bold">$</span>
-          <span id="hud-money" class="font-bold tabular-nums">1,200</span>
-          <span id="hud-income" class="text-[10px] font-semibold text-emerald-400 tabular-nums">(+0/s)</span>
-        </div>
-        <div class="bg-slate-800/90 border border-slate-700/70 rounded-xl px-2 py-1 flex items-center gap-1">
-          <span>👥</span>
-          <span id="hud-pop" class="font-bold tabular-nums">0</span>
-        </div>
-        <div class="bg-slate-800/90 border border-slate-700/70 rounded-xl px-2 py-1 flex items-center gap-1">
-          <span id="hud-happy-icon">😊</span>
-          <span id="hud-happy" class="font-bold tabular-nums">75%</span>
-        </div>
-        <div class="bg-slate-800/90 border border-slate-700/70 rounded-xl px-2 py-1 flex items-center gap-1">
-          <span class="text-amber-400">⚡</span>
-          <span id="hud-power" class="font-bold tabular-nums">0/0</span>
-        </div>
-        <div class="bg-slate-800/90 border border-slate-700/70 rounded-xl px-2 py-1 flex items-center gap-1">
-          <span class="text-sky-400">💧</span>
-          <span id="hud-water" class="font-bold tabular-nums">0/0</span>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-1.5">
-        <div id="weather-pill" class="bg-slate-800/95 border border-slate-700 rounded-xl px-2.5 py-1 flex items-center gap-1.5 text-xs">
-          <span id="weather-icon">☀️</span>
-          <div class="leading-tight">
-            <div id="weather-label" class="font-bold text-[11px] text-white">Clear Sky</div>
-            <div id="weather-sub" class="text-[10px] text-slate-400 tabular-nums">First alert in 75s</div>
+      <!-- Weather & System Controls -->
+      <div class="pointer-events-auto flex items-center gap-1.5">
+        <div id="weather-card" class="bg-white/95 backdrop-blur-md border border-white rounded-2xl px-2.5 py-1.5 shadow-sm flex items-center gap-2 transition">
+          <span id="weather-icon" class="text-base">☀️</span>
+          <div>
+            <div id="weather-title" class="text-xs font-extrabold text-slate-900 leading-none">Clear Sky</div>
+            <div id="weather-timer" class="text-[10px] font-bold text-slate-500 leading-tight mt-0.5">Next alert in 75s</div>
           </div>
         </div>
-        <button id="btn-audio" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs transition" title="Toggle Sound Effects">🔊</button>
-        <button id="btn-reset" class="p-2 rounded-xl bg-slate-800 hover:bg-rose-950 border border-slate-700 hover:border-rose-700 text-xs font-bold transition" title="Reset City">↺</button>
+
+        <button id="btn-speed" class="h-9 px-2.5 rounded-2xl bg-white/95 hover:bg-white border border-white shadow-sm text-xs font-black text-sky-600 transition" title="Simulation Speed">1x</button>
+        <button id="btn-mute" class="w-9 h-9 rounded-2xl bg-white/95 hover:bg-white border border-white shadow-sm text-sm transition" title="Toggle Audio">🔊</button>
+        <button id="btn-help" class="w-9 h-9 rounded-2xl bg-white/95 hover:bg-white border border-white shadow-sm text-xs font-black text-slate-700 transition" title="Flood Resilience Guide">?</button>
+        <button id="btn-reset" class="w-9 h-9 rounded-2xl bg-white/95 hover:bg-white border border-white shadow-sm text-sm font-black text-slate-700 transition" title="Scenario & Reset Options">↺</button>
       </div>
     </div>
 
-    <!-- Row 2: Always-Visible Goal Card + 3-Way Map Switcher -->
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div id="goal-strip" class="pointer-events-auto bg-slate-900/95 backdrop-blur-md border border-amber-500/40 rounded-xl px-3 py-1.5 shadow-lg flex items-center gap-3 text-xs flex-1 min-w-[250px] max-w-2xl">
-        <span class="text-amber-300 font-extrabold shrink-0">🎯 GOAL:</span>
-        <div class="flex-1 min-w-0">
-          <div class="flex items-center justify-between gap-2">
-            <span id="goal-text" class="font-semibold text-slate-100 truncate">Build 3 Homes & 1 Water Tower</span>
-            <span id="goal-progress-label" class="text-[11px] font-bold text-sky-300 tabular-nums shrink-0">0 / 4</span>
-          </div>
-          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
-            <div id="goal-progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
-          </div>
+    <!-- Mission Banner & 3-Layer Map Switcher -->
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <div class="pointer-events-auto bg-white/95 backdrop-blur-md border border-white rounded-2xl px-3 py-2 shadow-sm max-w-md w-full sm:w-auto flex-1">
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span class="font-extrabold text-slate-800 truncate">🎯 <span id="goal-title">1/8: Build 3 Homes & 1 Water Tower</span></span>
+          <span id="goal-reward" class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-700 font-black text-[10px] flex-shrink-0">+$300</span>
         </div>
-        <span id="goal-reward" class="text-[11px] font-bold text-emerald-300 bg-emerald-950/80 border border-emerald-700/60 px-2 py-0.5 rounded-lg shrink-0">+$240</span>
+        <div class="mt-1.5 flex items-center gap-2">
+          <div class="flex-1 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+            <div id="goal-bar" class="h-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all" style="width: 0%"></div>
+          </div>
+          <span id="goal-progress-text" class="text-[10px] font-bold text-slate-500 flex-shrink-0">Homes 0/3 · Water 0/1</span>
+        </div>
       </div>
 
-      <!-- 3-Way Map View Switcher -->
-      <div class="pointer-events-auto bg-slate-900/95 backdrop-blur-md border border-slate-700/80 rounded-xl p-1 flex items-center gap-1 shadow-lg">
-        <button id="view-surface" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-600 text-white transition">🏙️ Surface</button>
-        <button id="view-underground" class="px-2.5 py-1 rounded-lg text-xs font-bold text-cyan-300 hover:bg-slate-800 transition">🕳️ Underground Drains</button>
-        <button id="view-risk" class="px-2.5 py-1 rounded-lg text-xs font-bold text-amber-300 hover:bg-slate-800 transition">⚠️ Flood Risk Map</button>
-      </div>
-    </div>
+      <div class="pointer-events-auto flex flex-col items-end gap-1">
+        <div class="bg-white/95 backdrop-blur-md border border-white rounded-2xl p-1 shadow-sm flex items-center gap-1">
+          <button id="tab-surface" class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-sky-500 text-white shadow-sm transition">🏙️ Surface</button>
+          <button id="tab-underground" class="px-2.5 py-1 rounded-xl text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition">🕳️ Underground Drains</button>
+          <button id="tab-risk" class="px-2.5 py-1 rounded-xl text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition">⚠️ Flood Risk Map</button>
+        </div>
 
-    <!-- Row 3: Live Tile Telemetry Strip + Flood Risk Legend (shown when in Risk Map mode) -->
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div id="tile-telemetry" class="pointer-events-auto bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-xl px-3 py-1 text-[11px] text-slate-200 flex items-center gap-2 shadow">
-        <span class="text-sky-400 font-bold">📍 Tile:</span>
-        <span id="telemetry-text" class="text-slate-300">Hover or tap any 10×10 tile (SEA is on col 9). High ridges shed water; low coastal tiles face high tide.</span>
-      </div>
-
-      <div id="risk-legend" class="hidden pointer-events-auto bg-slate-900/95 backdrop-blur-md border border-slate-700/80 rounded-xl px-3 py-1 text-[11px] flex items-center gap-3 shadow">
-        <span class="font-bold text-slate-200">Flood Risk:</span>
-        <span class="flex items-center gap-1 text-rose-300"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></span>High (Low Coast / Undrained)</span>
-        <span class="flex items-center gap-1 text-amber-300"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span>Moderate (Mid / No Outfall)</span>
-        <span class="flex items-center gap-1 text-emerald-300"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block"></span>Low (Ridge / Drained / Gated)</span>
+        <div class="bg-white/90 backdrop-blur-md border border-white rounded-xl px-2.5 py-1 shadow-sm text-[10px] font-bold text-slate-600">
+          <span id="tile-telemetry">Hover any tile to inspect elevation, drain path & flood risk</span>
+        </div>
       </div>
     </div>
   </header>
 
-  <!-- CENTER INTERACTIVE CANVAS -->
-  <main class="absolute inset-0 z-10">
-    <canvas id="cityCanvas"></canvas>
-  </main>
-
-  <!-- SINGLE NON-STACKING TOAST -->
-  <div id="toast-container" class="z-30 fixed top-32 left-1/2 -translate-x-1/2 pointer-events-none w-full max-w-md px-3 flex justify-center"></div>
-
-  <!-- FLOODGATE / FLOODED BUILDING QUICK INSPECTOR -->
-  <div id="inspector-card" class="z-20 hidden fixed bottom-24 left-1/2 -translate-x-1/2 bg-slate-900/95 backdrop-blur-md border border-slate-600 rounded-2xl px-3.5 py-2 shadow-2xl flex items-center gap-3 text-xs max-w-[95vw]">
-    <div>
-      <div id="insp-title" class="font-bold text-white"></div>
-      <div id="insp-desc" class="text-[11px] text-slate-300"></div>
-    </div>
-    <button id="insp-action" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition shrink-0"></button>
-    <button id="insp-close" class="p-1 text-slate-400 hover:text-white shrink-0" aria-label="Close Inspector">✕</button>
+  <!-- FLOOD RISK MAP LEGEND -->
+  <div id="risk-legend" class="hidden fixed top-36 right-2 z-20 bg-white/95 backdrop-blur-md border border-white rounded-2xl p-2.5 shadow-lg text-[10px] space-y-1.5 max-w-[205px]">
+    <div class="font-black text-slate-800 uppercase tracking-wider">Flood Hazard Legend</div>
+    <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-500 inline-block flex-shrink-0"></span><span class="font-bold text-slate-700">High Risk:</span><span class="text-slate-500">Coastal / un-drained basin</span></div>
+    <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-400 inline-block flex-shrink-0"></span><span class="font-bold text-slate-700">Moderate:</span><span class="text-slate-500">Mid-ground / buffered</span></div>
+    <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-400 inline-block flex-shrink-0"></span><span class="font-bold text-slate-700">Low Risk:</span><span class="text-slate-500">High ridge or SEA-drained</span></div>
   </div>
 
-  <!-- BOTTOM COMPACT TOOLBAR -->
-  <footer class="z-20 w-full px-2 sm:px-3 pb-2 pointer-events-none">
-    <div class="pointer-events-auto max-w-5xl mx-auto bg-slate-900/95 backdrop-blur-md border border-slate-700/80 rounded-2xl p-2 shadow-2xl">
-      <div id="toolbar-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5"></div>
-      <div class="mt-1.5 px-1 flex flex-wrap items-center justify-between text-[11px] text-slate-300 gap-2">
-        <span id="tool-hint" class="font-medium text-sky-200"></span>
-        <span class="text-slate-400 hidden sm:inline">Click/drag to build • Right-drag or pan background • Scroll to zoom</span>
+  <!-- FLOATING CAMERA ZOOM CONTROLS -->
+  <div class="fixed right-2.5 bottom-28 z-20 flex flex-col gap-1.5">
+    <button id="btn-zoom-in" class="w-9 h-9 rounded-2xl bg-white/95 hover:bg-white border border-white shadow-md font-black text-slate-700 text-base transition" title="Zoom In">+</button>
+    <button id="btn-zoom-out" class="w-9 h-9 rounded-2xl bg-white/95 hover:bg-white border border-white shadow-md font-black text-slate-700 text-base transition" title="Zoom Out">−</button>
+    <button id="btn-center" class="w-9 h-9 rounded-2xl bg-white/95 hover:bg-white border border-white shadow-md text-xs transition" title="Center Camera">🎯</button>
+  </div>
+
+  <!-- NON-STACKING TOAST NOTIFICATION -->
+  <div id="toast-box" class="hidden"></div>
+
+  <!-- PENSTOCK / BARRIER INSPECTOR POPUP -->
+  <div id="inspector-panel" class="hidden fixed bottom-28 left-1/2 -translate-x-1/2 z-25 w-[94%] max-w-lg bg-white/95 backdrop-blur-md border border-slate-200 rounded-2xl px-4 py-3 shadow-xl flex items-center justify-between gap-3">
+    <div class="min-w-0">
+      <div id="inspector-title" class="text-xs font-black text-slate-900 truncate">🚧 Penstock</div>
+      <div id="inspector-sub" class="text-[11px] text-slate-600 mt-0.5 leading-snug"></div>
+    </div>
+    <div class="flex items-center gap-1.5 flex-shrink-0">
+      <button id="inspector-toggle" class="px-3 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-extrabold">Close Penstock</button>
+      <button id="inspector-close" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-black">✕</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM CONTEXT-SENSITIVE TOOL DOCK -->
+  <footer class="fixed bottom-2 left-2 right-2 z-20 pointer-events-none flex flex-col items-center">
+    <div class="pointer-events-auto max-w-4xl w-full bg-white/95 backdrop-blur-md border border-white rounded-3xl p-2 shadow-xl">
+      <div id="toolbar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+      <div class="flex items-center justify-between gap-2 px-2 pt-1 border-t border-slate-100 text-[10px] sm:text-[11px]">
+        <span id="tool-hint" class="font-semibold text-slate-600 truncate">Select a tool to build your resilient city.</span>
+        <span class="text-slate-400 font-bold hidden sm:inline flex-shrink-0">Right-drag to pan · Scroll to zoom</span>
       </div>
     </div>
   </footer>
 
-  <!-- PAUSED POST-EVENT / RESET MODAL -->
-  <div id="modal-backdrop" class="z-40 hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl text-slate-100">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3">
-        <h2 id="modal-title" class="text-base font-extrabold text-white"></h2>
-        <button id="modal-close" class="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">✕</button>
+  <!-- MODAL BACKDROP -->
+  <div id="modal-backdrop" class="z-40 hidden fixed inset-0 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-5 shadow-2xl text-slate-800">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-3">
+        <h2 id="modal-title" class="text-base font-extrabold text-slate-900"></h2>
+        <button id="modal-close" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-extrabold">✕</button>
       </div>
-      <div id="modal-body" class="space-y-2 text-xs sm:text-sm"></div>
-      <div id="modal-footer" class="mt-4 pt-3 border-t border-slate-800 flex justify-end gap-2"></div>
+      <div id="modal-body" class="space-y-2.5 text-xs sm:text-sm text-slate-600"></div>
+      <div id="modal-footer" class="mt-4 pt-3 border-t border-slate-100 flex justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- TITLE SCREEN & SCENARIO SELECTOR OVERLAY -->
+  <div id="title-screen" class="z-50 fixed inset-0 bg-gradient-to-b from-sky-400/95 via-sky-300/95 to-emerald-200/95 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="max-w-3xl w-full bg-white/95 border border-white rounded-3xl p-5 sm:p-7 shadow-2xl text-slate-800 my-auto">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-emerald-500 flex items-center justify-center text-white font-black text-lg shadow-md">
+            PM
+          </div>
+          <div>
+            <div class="text-[10px] font-extrabold uppercase tracking-widest text-sky-600">Beta v0.9 · Sponge City Engineering</div>
+            <h1 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">Pocket Metropolis: Flood Resilience</h1>
+          </div>
+        </div>
+        <button id="btn-continue-save" class="hidden px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-extrabold shadow-md transition flex items-center gap-1.5">
+          <span>▶ Continue Saved City</span>
+          <span id="save-meta-badge" class="text-[10px] bg-emerald-700/60 px-2 py-0.5 rounded-lg"></span>
+        </button>
+      </div>
+
+      <div class="mt-4">
+        <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-2.5">Select Scenario or Sandbox Mode</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button data-scenario="bay" class="scenario-card text-left p-4 rounded-2xl border-2 border-sky-200 hover:border-sky-500 bg-sky-50/50 hover:bg-sky-50 transition shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-sm text-slate-900">🏝️ 1. Coastal Bay</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-700">Standard</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-1">Classic bayfront peninsula with high NW ridges and eastern SEA shoreline (Col 9). Ideal for learning Penstocks & Drains.</p>
+            <div class="text-[11px] font-bold text-sky-700 mt-2">Start: $1,200 · 8 Missions</div>
+          </button>
+
+          <button data-scenario="delta" class="scenario-card text-left p-4 rounded-2xl border-2 border-amber-200 hover:border-amber-500 bg-amber-50/50 hover:bg-amber-50 transition shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-sm text-slate-900">🌊 2. River Delta</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800">Challenging</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-1">Exposed to tidal surges from TWO fronts (East SEA Col 9 & South Channel Row 9). Requires dual-edge barriers and network routing.</p>
+            <div class="text-[11px] font-bold text-amber-800 mt-2">Start: $1,450 · 8 Missions</div>
+          </button>
+
+          <button data-scenario="basin" class="scenario-card text-left p-4 rounded-2xl border-2 border-rose-200 hover:border-rose-500 bg-rose-50/50 hover:bg-rose-50 transition shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-sm text-slate-900">🌀 3. Sinking Basin</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700">Expert</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-1">Low-lying subsidence bowl with fewer high ridges and frequent severe Typhoons. Upstream Storage Tanks & Pumps are vital.</p>
+            <div class="text-[11px] font-bold text-rose-700 mt-2">Start: $1,700 · Intense Storms</div>
+          </button>
+
+          <button data-scenario="sandbox" class="scenario-card text-left p-4 rounded-2xl border-2 border-purple-200 hover:border-purple-500 bg-purple-50/50 hover:bg-purple-50 transition shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-black text-sm text-slate-900">♾️ 4. Endless Sandbox</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-100 text-purple-700">Free Build</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-1">Experiment freely with every flood-control tool unlocked, generous treasury, and continuous dynamic weather cycles.</p>
+            <div class="text-[11px] font-bold text-purple-700 mt-2">Start: $3,500 · All Tools Unlocked</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+        <span>💡 Win by completing all 8 missions · Avoid -$350 bankruptcy or >45% citywide flooding</span>
+        <span class="font-bold text-slate-700">Progress auto-saves locally</span>
+      </div>
     </div>
   </div>
 
@@ -175,47 +262,222 @@
     /**
      * POCKET METROPOLIS: FLOOD RESILIENCE EDITION
      * Single-file isometric city builder with 3 view modes (Surface, Underground Drains, Flood Risk Map),
-     * calibrated isometric hit-testing, deterministic hydrology & floodgate causality, and 4 progressive goals.
+     * calibrated isometric hit-testing, deterministic hydrology & floodgate causality, 4 scenarios, and save/scorecard systems.
      */
+// ... existing code ...
+    // =========================================================================
+    // 2. CONSTANTS, TOOLS & REVISED 4-GOAL SYSTEM
+    // =========================================================================
+    const GRID_SIZE = 10;
+    const SEA_COL = 9; // Column 9 (10th column) is designated SEA edge
+    const SAVE_STORAGE_KEY = 'pocket_metropolis_beta_save_v1';
+
+    const SCENARIOS = {
+      bay: {
+        id: 'bay',
+        name: 'Coastal Bay',
+        startMoney: 1200,
+        startLevel: 1,
+        stormInterval: 75,
+        surgeMultiplier: 1.0,
+        sandbox: false
+      },
+      delta: {
+        id: 'delta',
+        name: 'River Delta',
+        startMoney: 1450,
+        startLevel: 1,
+        stormInterval: 68,
+        surgeMultiplier: 1.15,
+        sandbox: false
+      },
+      basin: {
+        id: 'basin',
+        name: 'Sinking Basin',
+        startMoney: 1700,
+        startLevel: 1,
+        stormInterval: 55,
+        surgeMultiplier: 1.35,
+        sandbox: false
+      },
+      sandbox: {
+        id: 'sandbox',
+        name: 'Endless Sandbox',
+        startMoney: 3500,
+        startLevel: 3,
+        stormInterval: 70,
+        surgeMultiplier: 1.0,
+        sandbox: true
+      }
+    };
+
+    const TOOLS = [
+      // Universal / Multi-layer
+      { id: 'bulldoze', name: 'Bulldoze', cost: 0, icon: '🚜', unlockLv: 1, layers: ['surface', 'underground', 'risk'], hint: 'Remove surface structure, underground drain, or edge barrier (50% refund).' },
+      { id: 'barrier', name: 'Flood Barrier', cost: 35, icon: '🛡️', unlockLv: 1, layers: ['surface', 'risk'], hint: 'Snaps onto the border between tiles! Deflects overland flow & coastal surges without taking tile space.' },
+
+      // Surface-only tools
+      { id: 'road', name: 'Road', cost: 20, icon: '🛣️', unlockLv: 1, layers: ['surface'], hint: 'Connects Shops for full tax income & carries moving vehicles/pedestrians.' },
+      { id: 'home', name: 'Home', cost: 90, icon: '🏡', unlockLv: 1, pop: 12, tax: 8, power: 1, water: 1, maint: 2, layers: ['surface'], hint: '+12 Citizens, +$8/s base tax (scales with happiness). Needs power, water & drainage.' },
+      { id: 'shop', name: 'Shop', cost: 140, icon: '🏪', unlockLv: 1, pop: 0, tax: 20, power: 2, water: 1, maint: 4, layers: ['surface'], hint: '+$20/s base tax when adjacent to a Road (25% if off-road).' },
+      { id: 'park', name: 'Park', cost: 100, icon: '🌳', unlockLv: 1, pop: 0, tax: 0, power: 0, water: 1, maint: 3, layers: ['surface'], hint: 'Boosts city happiness (+4% each) & absorbs surface runoff.' },
+      { id: 'power', name: 'Power', cost: 220, icon: '⚡', unlockLv: 1, powerSup: 20, maint: 8, layers: ['surface'], hint: 'Supplies +20 Power. Best placed on high NW ridges.' },
+      { id: 'water', name: 'Water', cost: 200, icon: '💧', unlockLv: 1, waterSup: 20, maint: 7, layers: ['surface'], hint: 'Supplies +20 Water. Keep away from un-drained low basins.' },
+      { id: 'apartment', name: 'Apartment', cost: 320, icon: '🏢', unlockLv: 2, pop: 36, tax: 24, power: 4, water: 3, maint: 9, layers: ['surface'], hint: 'Unlocks at Lv.2. +36 Citizens, +$24/s base tax.' },
+
+      // Underground & Hazard Map tools
+      { id: 'drain', name: 'Storm Drain', cost: 45, icon: '🕳️', unlockLv: 1, layers: ['underground', 'risk'], hint: 'Subsurface pipe. Must form a continuous chain from building tile to SEA outfall.' },
+      { id: 'penstock', name: 'Penstock', cost: 130, icon: '🚧', unlockLv: 1, layers: ['underground', 'risk'], hint: 'Coastal sluice gate on SEA-adjacent tiles. CLOSE during Typhoons; OPEN during Rainstorms.' },
+      { id: 'tank', name: 'Storage Tank', cost: 340, icon: '🛢️', unlockLv: 1, layers: ['underground', 'risk'], hint: 'Expensive upstream retention basin. Buffers heavy rain runoff across a 3×3 radius.' },
+      { id: 'pump', name: 'Pumping Stn', cost: 460, icon: '⚙️', unlockLv: 2, layers: ['underground', 'risk'], hint: 'Unlocks at Lv.2. Expensive downstream pump (within 3 tiles of SEA) that discharges even against High Tide.' }
+    ];
+
+    const GOALS = [
+      {
+        title: 'Build 3 Homes & 1 Water Tower',
+        reward: 300,
+        xp: 70,
+        progress: (s) => {
+          const homes = countSurface(s.grid, x => x === 'home' || x === 'apartment');
+          const water = countSurface(s.grid, x => x === 'water');
+          return {
+            done: homes >= 3 && water >= 1,
+            pct: Math.min(1, (Math.min(3, homes) / 3 + Math.min(1, water)) / 2),
+            label: `Homes ${Math.min(3, homes)}/3 · Water ${Math.min(1, water)}/1`
+          };
+        }
+      },
+      {
+        title: 'Connect 1 Building to SEA via Storm Drains',
+        reward: 350,
+        xp: 80,
+        progress: (s) => {
+          const conn = computeSeaConnectivity(s.grid, false);
+          let connectedBldgs = 0;
+          for (let r = 0; r < GRID_SIZE; r++) {
+            for (let c = 0; c < GRID_SIZE; c++) {
+              const t = s.grid[r][c];
+              if (isLandTile(t) && t.surface && t.surface !== 'road' && t.surface !== 'park' && isTileDirectlyDrainedToSea(s.grid, conn, r, c)) {
+                connectedBldgs++;
+              }
+            }
+          }
+          return {
+            done: connectedBldgs >= 1,
+            pct: Math.min(1, connectedBldgs),
+            label: `Connected Buildings ${Math.min(1, connectedBldgs)}/1`
+          };
+        }
+      },
+      {
+        title: 'Reach 60 Citizens & 1 Road-Side Shop',
+        reward: 400,
+        xp: 90,
+        progress: (s) => {
+          const shops = countRoadAdjacentShops(s.grid);
+          return {
+            done: s.pop >= 60 && shops >= 1,
+            pct: Math.min(1, (Math.min(60, s.pop) / 60 + Math.min(1, shops)) / 2),
+            label: `Pop ${Math.min(60, s.pop)}/60 · Road Shop ${Math.min(1, shops)}/1`
+          };
+        }
+      },
+      {
+        title: 'Deploy 4 Edge Flood Barriers Along Borders',
+        reward: 350,
+        xp: 85,
+        progress: (s) => {
+          const barriers = countAnyBarrier(s.grid);
+          return {
+            done: barriers >= 4,
+            pct: Math.min(1, barriers / 4),
+            label: `Edge Barriers ${Math.min(4, barriers)}/4`
+          };
+        }
+      },
+      {
+        title: 'Install 2 Coastal Penstocks & Survive 1 Tested Storm Flood-Free',
+        reward: 480,
+        xp: 110,
+        progress: (s) => {
+          const gates = countAnyPenstock(s.grid);
+          const hasLowBldg = countLowLyingBuildings(s.grid) >= 1;
+          return {
+            done: gates >= 2 && s.cleanStorms >= 1,
+            pct: Math.min(1, (Math.min(2, gates) / 2 + Math.min(1, s.cleanStorms)) / 2),
+            label: hasLowBldg
+              ? `Penstocks ${Math.min(2, gates)}/2 · Tested Storms ${Math.min(1, s.cleanStorms)}/1`
+              : `Penstocks ${Math.min(2, gates)}/2 · Build 1+ Low-Basin Bldg to Test`
+          };
+        }
+      },
+      {
+        title: 'Build 1 Upstream Storage Tank & 1 Downstream Pump',
+        reward: 650,
+        xp: 130,
+        progress: (s) => {
+          const tanks = countAnyTank(s.grid);
+          const pumps = countAnyPump(s.grid);
+          return {
+            done: tanks >= 1 && pumps >= 1,
+            pct: Math.min(1, (Math.min(1, tanks) + Math.min(1, pumps)) / 2),
+            label: `Tank ${Math.min(1, tanks)}/1 · Pump ${Math.min(1, pumps)}/1`
+          };
+        }
+      },
+      {
+        title: 'Grow Sponge City to 150 Citizens (Happiness ≥ 75%)',
+        reward: 750,
+        xp: 150,
+        progress: (s) => {
+          const okHappy = s.happiness >= 75;
+          return {
+            done: s.pop >= 150 && okHappy,
+            pct: Math.min(1, (Math.min(150, s.pop) / 150) * (okHappy ? 1 : 0.85)),
+            label: `Pop ${Math.min(150, s.pop)}/150 · Happy ${s.happiness}%`
+          };
+        }
+      },
+      {
+        title: 'Survive 3 Tested Storms/Typhoons Flood-Free (With Low-Basin Bldgs)',
+        reward: 1000,
+        xp: 200,
+        progress: (s) => {
+          const hasLowBldg = countLowLyingBuildings(s.grid) >= 1;
+          return {
+            done: s.cleanStorms >= 3,
+            pct: Math.min(1, s.cleanStorms / 3),
+            label: hasLowBldg
+              ? `Tested Flood-Free Storms ${Math.min(3, s.cleanStorms)}/3`
+              : `Build 1+ Low-Basin (Elev 0) Bldg to Count Storms (${s.cleanStorms}/3)`
+          };
+        }
+      }
+    ];
 
     // =========================================================================
-    // 1. PROCEDURAL WEB AUDIO ENGINE
+    // 3. WEB AUDIO SYNTHESIZER, CANVAS GEOMETRY & MAP HELPERS
     // =========================================================================
-    class SoundEngine {
+    class SoundFX {
       constructor() {
         this.ctx = null;
         this.muted = false;
-        this.rainGain = null;
       }
-
       init() {
         try {
           if (!this.ctx) {
             const AC = window.AudioContext || window.webkitAudioContext;
             if (AC) this.ctx = new AC();
           }
-          if (this.ctx && this.ctx.state === 'suspended') {
-            this.ctx.resume();
-          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
         } catch (_) {}
       }
-
       resetAudio() {
         this.muted = false;
-        this.setRain(false);
-        const btn = document.getElementById('btn-audio');
+        const btn = document.getElementById('btn-mute');
         if (btn) btn.textContent = '🔊';
       }
-
-      toggleMute() {
-        this.muted = !this.muted;
-        if (this.rainGain && this.ctx) {
-          this.rainGain.gain.setTargetAtTime(this.muted ? 0.0001 : 0.035, this.ctx.currentTime, 0.2);
-        }
-        return this.muted;
-      }
-
-      tone(freq, type = 'sine', dur = 0.14, vol = 0.12, slideTo = null, delay = 0) {
+      tone(freq, type = 'sine', dur = 0.12, vol = 0.07, slideTo = null, delay = 0) {
         if (this.muted) return;
         this.init();
         if (!this.ctx) return;
@@ -235,233 +497,422 @@
           osc.stop(t + dur + 0.02);
         } catch (_) {}
       }
-
-      playBuild() {
-        this.tone(280, 'triangle', 0.11, 0.13, 440);
-        this.tone(540, 'sine', 0.13, 0.08, 680, 0.05);
-      }
-
-      playDrain() {
-        this.tone(200, 'sine', 0.09, 0.1, 140);
-      }
-
-      playBulldoze() {
-        this.tone(150, 'sawtooth', 0.14, 0.1, 68);
-      }
-
-      playGate(closed) {
-        if (closed) {
-          this.tone(310, 'square', 0.07, 0.12, 125);
-          this.tone(110, 'triangle', 0.17, 0.16, 72, 0.03);
-        } else {
-          this.tone(170, 'triangle', 0.09, 0.12, 330);
-          this.tone(490, 'sine', 0.13, 0.1, 620, 0.04);
-        }
-      }
-
+      playBuild() { this.tone(340, 'triangle', 0.1, 0.08, 540); }
+      playBulldoze() { this.tone(240, 'sawtooth', 0.12, 0.06, 120); }
+      playGate(closed) { this.tone(closed ? 220 : 390, 'square', 0.1, 0.07, closed ? 130 : 560); }
       playWarning() {
-        this.tone(587.33, 'sine', 0.15, 0.12, null, 0);
-        this.tone(440.00, 'sine', 0.18, 0.12, null, 0.18);
+        this.tone(587.33, 'sawtooth', 0.15, 0.07, null, 0);
+        this.tone(440.0, 'sawtooth', 0.18, 0.07, null, 0.17);
       }
-
       playMilestone() {
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-          this.tone(f, 'triangle', 0.16, 0.12, null, i * 0.08);
-        });
-      }
-
-      setRain(active) {
-        if (!active) {
-          if (this.rainGain && this.ctx) {
-            this.rainGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.3);
-          }
-          return;
-        }
-        this.init();
-        if (!this.ctx) return;
-        try {
-          if (!this.rainGain) {
-            const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 2, this.ctx.sampleRate);
-            const data = buf.getChannelData(0);
-            for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-            const src = this.ctx.createBufferSource();
-            src.buffer = buf;
-            src.loop = true;
-            const filter = this.ctx.createBiquadFilter();
-            filter.type = 'bandpass';
-            filter.frequency.value = 1100;
-            this.rainGain = this.ctx.createGain();
-            this.rainGain.gain.value = 0.0001;
-            src.connect(filter);
-            filter.connect(this.rainGain);
-            this.rainGain.connect(this.ctx.destination);
-            src.start();
-          }
-          this.rainGain.gain.setTargetAtTime(this.muted ? 0.0001 : 0.035, this.ctx.currentTime, 0.35);
-        } catch (_) {}
+        [523.25, 659.25, 783.99].forEach((f, i) => this.tone(f, 'triangle', 0.18, 0.08, null, i * 0.08));
       }
     }
 
-    const sfx = new SoundEngine();
+    const sfx = new SoundFX();
 
-    // =========================================================================
-    // 2. CONSTANTS, TOOLS & REVISED 4-GOAL SYSTEM
-    // =========================================================================
-    const GRID_SIZE = 10;
-    const SEA_COL = 9; // Column 9 (10th column) is designated SEA edge
-    const LEGACY_STORAGE_KEYS = [
-      'pocket_metropolis_flood_v1',
-      'pocket_metropolis_flood_v2',
-      'pocket_metropolis_save'
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const TILE_W = 68;
+    const TILE_H = 34;
+    const ELEV_STEP = 11;
+    const cam = { x: 0, y: 0, zoom: 1 };
+
+    let hoverTile = null;
+    let hoverEdge = null;
+    let vehicles = [];
+    let pedestrians = [];
+    let raindrops = [];
+    let splashParticles = [];
+
+    const clouds = [
+      { x: 120, y: 110, r: 28, speed: 9 },
+      { x: 480, y: 85, r: 34, speed: 6.5 },
+      { x: 860, y: 135, r: 24, speed: 11 }
     ];
 
-    function purgeSavedRecords() {
-      try {
-        for (const key of LEGACY_STORAGE_KEYS) {
-          localStorage.removeItem(key);
-        }
-        for (let i = localStorage.length - 1; i >= 0; i--) {
-          const k = localStorage.key(i);
-          if (k && k.toLowerCase().includes('pocket_metropolis')) {
-            localStorage.removeItem(k);
+    let decoTrees = [];
+
+    function generateDecoTrees(grid) {
+      const trees = [];
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (grid[r][c].isSea) continue;
+          if (grid[r][c].isSand) {
+            // Occasional coastal palm / beach shrub on sandy shoreline tiles
+            if (Math.random() < 0.14) {
+              trees.push({ r, c, pink: false, isPalm: true });
+            }
+            continue;
+          }
+          // Higher probability of decorative trees on elevated ridges & mid-ground
+          const chance = grid[r][c].elev === 2 ? 0.18 : grid[r][c].elev === 1 ? 0.13 : 0.08;
+          if (Math.random() < chance) {
+            trees.push({ r, c, pink: Math.random() < 0.35, isPalm: false });
           }
         }
-      } catch (_) {}
+      }
+      return trees;
     }
 
-    const TOOLS = [
-      { id: 'bulldoze', name: 'Bulldoze', icon: '🚜', cost: 0, unlockLv: 1, hint: 'Click any tile to remove surface building or underground drain (50% refund).' },
-      { id: 'road', name: 'Road', icon: '🛣️', cost: 25, unlockLv: 1, drag: true, hint: 'Drag to pave roads. Shops need an adjacent road to generate full tax income.' },
-      { id: 'home', name: 'Home', icon: '🏡', cost: 110, unlockLv: 1, pop: 15, tax: 7, power: 1, water: 1, maint: 1, hint: 'Houses 15 citizens. Build on high ridges (green in Flood Risk Map) or connect drains!' },
-      { id: 'shop', name: 'Shop', icon: '🏪', cost: 160, unlockLv: 1, pop: 0, tax: 18, power: 2, water: 1, maint: 2, hint: 'Generates $18/s tax when placed directly beside a Road.' },
-      { id: 'park', name: 'Park', icon: '🌳', cost: 120, unlockLv: 1, pop: 0, tax: 0, power: 0, water: 1, maint: 2, happyBonus: 6, hint: 'Boosts city happiness and absorbs local rainwater naturally.' },
-      { id: 'power', name: 'Power', icon: '⚡', cost: 240, unlockLv: 1, pop: 0, tax: 0, powerSup: 20, maint: 4, hint: 'Supplies 20 MW power. Place on High Ridge tiles so storms never knock out power.' },
-      { id: 'water', name: 'Water', icon: '💧', cost: 220, unlockLv: 1, pop: 0, tax: 0, power: 1, waterSup: 20, maint: 4, hint: 'Supplies 20 ML clean water. Essential for citizen happiness and growth.' },
-      { id: 'drain', name: 'Storm Drain', icon: '🕳️', cost: 50, unlockLv: 1, drag: true, maint: 1, hint: 'Underground pipe! Lay under buildings & connect continuously to SEA (col 9) to drain water.' },
-      { id: 'floodgate', name: 'Floodgate', icon: '🚧', cost: 120, unlockLv: 1, maint: 2, hint: 'Place on a coastal drain (col 8). Click gate: CLOSED blocks Typhoon high tide; OPEN drains rain.' },
-      { id: 'apartment', name: 'Apartment', icon: '🏢', cost: 380, unlockLv: 2, pop: 45, tax: 22, power: 3, water: 3, maint: 4, hint: 'High-density housing (45 pop). Always connect an underground drain line to SEA.' }
-    ];
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
 
-    const GOALS = [
-      {
-        id: 'goal_1',
-        title: 'Build 3 Homes & 1 Water Tower',
-        reward: 240,
-        xp: 70,
-        evaluate: (s) => {
-          const homes = Math.min(3, countSurface(s.grid, t => t === 'home' || t === 'apartment'));
-          const water = Math.min(1, countSurface(s.grid, t => t === 'water'));
-          const done = homes >= 3 && water >= 1;
-          return {
-            done,
-            pct: ((homes + water) / 4) * 100,
-            label: `Homes ${homes}/3 · Water ${water}/1`
-          };
-        }
-      },
-      {
-        id: 'goal_2',
-        title: 'Connect a Building to SEA via Continuous Storm Drains',
-        reward: 320,
-        xp: 90,
-        evaluate: (s) => {
-          const connectedCount = countDrainedBuildingsConnectedToSea(s.grid);
-          const done = connectedCount >= 1;
-          return {
-            done,
-            pct: done ? 100 : 0,
-            label: done ? `${connectedCount} building(s) linked to SEA` : '0/1 building linked to SEA'
-          };
-        }
-      },
-      {
-        id: 'goal_3',
-        title: 'Reach 60 Population & Build 1 Shop beside a Road',
-        reward: 420,
-        xp: 120,
-        evaluate: (s) => {
-          const popCapped = Math.min(60, s.pop);
-          const roadShops = Math.min(1, countRoadAdjacentShops(s.grid));
-          const done = s.pop >= 60 && roadShops >= 1;
-          const pct = ((popCapped / 60) * 0.5 + roadShops * 0.5) * 100;
-          return {
-            done,
-            pct,
-            label: `Pop ${popCapped}/60 · Road Shop ${roadShops}/1`
-          };
-        }
-      },
-      {
-        id: 'goal_4',
-        title: 'Place 1 Floodgate & Survive a Storm/Typhoon with 0 Floods',
-        reward: 650,
-        xp: 180,
-        evaluate: (s) => {
-          const hasGate = countAnyGate(s.grid) >= 1 ? 1 : 0;
-          const survived = s.cleanStorms >= 1 ? 1 : 0;
-          const done = hasGate === 1 && survived === 1;
-          return {
-            done,
-            pct: ((hasGate + survived) / 2) * 100,
-            label: `Gate ${hasGate}/1 · Flood-Free Storm ${survived}/1`
-          };
+    function centerCamera() {
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      cam.zoom = W < 640 ? 0.68 : Math.min(1.12, Math.max(0.84, W / 1220));
+      cam.x = W * 0.5;
+      cam.y = H * 0.25;
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    function gridToScreen(r, c, elev = 0) {
+      const isoX = (c - r) * (TILE_W / 2);
+      const isoY = (c + r) * (TILE_H / 2) - elev * ELEV_STEP;
+      return {
+        x: cam.x + isoX * cam.zoom,
+        y: cam.y + isoY * cam.zoom
+      };
+    }
+
+    function drawDiamond(cx, topY, hw, hh) {
+      ctx.beginPath();
+      ctx.moveTo(cx, topY);
+      ctx.lineTo(cx + hw, topY + hh);
+      ctx.lineTo(cx, topY + hh * 2);
+      ctx.lineTo(cx - hw, topY + hh);
+      ctx.closePath();
+    }
+
+    function drawIsoBlock(cx, topY, hw, hh, depth, topColor, leftColor, rightColor) {
+      ctx.fillStyle = leftColor;
+      ctx.beginPath();
+      ctx.moveTo(cx - hw, topY + hh);
+      ctx.lineTo(cx, topY + hh * 2);
+      ctx.lineTo(cx, topY + hh * 2 + depth);
+      ctx.lineTo(cx - hw, topY + hh + depth);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = rightColor;
+      ctx.beginPath();
+      ctx.moveTo(cx + hw, topY + hh);
+      ctx.lineTo(cx, topY + hh * 2);
+      ctx.lineTo(cx, topY + hh * 2 + depth);
+      ctx.lineTo(cx + hw, topY + hh + depth);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = topColor;
+      drawDiamond(cx, topY, hw, hh);
+      ctx.fill();
+    }
+
+    function getTileEdgeVertices(cx, topY, hw, hh, dir) {
+      const top = { x: cx, y: topY };
+      const right = { x: cx + hw, y: topY + hh };
+      const bottom = { x: cx, y: topY + hh * 2 };
+      const left = { x: cx - hw, y: topY + hh };
+      if (dir === 'N') return [top, right];
+      if (dir === 'E') return [right, bottom];
+      if (dir === 'S') return [bottom, left];
+      return [left, top];
+    }
+
+    function distToSegment(px, py, p1, p2) {
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq === 0) return Math.hypot(px - p1.x, py - p1.y);
+      const t = Math.max(0, Math.min(1, ((px - p1.x) * dx + (py - p1.y) * dy) / lenSq));
+      return Math.hypot(px - (p1.x + t * dx), py - (p1.y + t * dy));
+    }
+
+    function screenToGrid(sx, sy) {
+      const hw = (TILE_W / 2) * cam.zoom;
+      const hh = (TILE_H / 2) * cam.zoom;
+      let best = null;
+      let bestScore = Infinity;
+
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const tile = state.grid[r][c];
+          const pos = gridToScreen(r, c, tile.elev);
+          const cy = pos.y + hh;
+          const norm = Math.abs(sx - pos.x) / hw + Math.abs(sy - cy) / hh;
+          if (norm <= 1.05 && norm < bestScore) {
+            bestScore = norm;
+            let closestEdge = 'E';
+            let minEdgeDist = Infinity;
+            for (const dir of ['N', 'E', 'S', 'W']) {
+              const [p1, p2] = getTileEdgeVertices(pos.x, pos.y, hw, hh, dir);
+              const d = distToSegment(sx, sy, p1, p2);
+              if (d < minEdgeDist) {
+                minEdgeDist = d;
+                closestEdge = dir;
+              }
+            }
+            best = { r, c, edge: closestEdge };
+          }
         }
       }
-    ];
+      return best;
+    }
 
-    // =========================================================================
-    // 3. MAP TERRAIN, CONNECTIVITY & FLOOD RISK CALCULATION
-    // =========================================================================
-    function createMap() {
+    let toastTimer = null;
+    function toast(msg, tone = 'sky') {
+      const el = document.getElementById('toast-box');
+      if (!el) return;
+      const styles = {
+        sky: 'bg-slate-900/90 border-sky-400/60 text-white',
+        emerald: 'bg-emerald-950/95 border-emerald-400 text-emerald-100',
+        amber: 'bg-amber-950/95 border-amber-400 text-amber-100',
+        rose: 'bg-rose-950/95 border-rose-400 text-rose-100'
+      };
+      el.className = `pointer-events-none fixed top-24 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-2xl border shadow-xl text-xs font-extrabold transition ${styles[tone] || styles.sky}`;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function setViewMode(mode) {
+      state.viewLayer = mode;
+      const tabs = {
+        surface: document.getElementById('tab-surface'),
+        underground: document.getElementById('tab-underground'),
+        risk: document.getElementById('tab-risk')
+      };
+      for (const [k, btn] of Object.entries(tabs)) {
+        if (!btn) continue;
+        btn.className = k === mode
+          ? 'px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-sky-500 text-white shadow-sm transition'
+          : 'px-2.5 py-1 rounded-xl text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition';
+      }
+      const legend = document.getElementById('risk-legend');
+      if (legend) {
+        if (mode === 'risk') legend.classList.remove('hidden');
+        else legend.classList.add('hidden');
+      }
+      renderToolbar();
+    }
+
+    function updateTelemetry(hit) {
+      const el = document.getElementById('tile-telemetry');
+      if (!el) return;
+      if (!hit) {
+        el.textContent = 'Hover any tile to inspect elevation, drain path & flood risk';
+        return;
+      }
+      const tile = state.grid[hit.r]?.[hit.c];
+      if (!tile) return;
+      if (tile.isSea) {
+        el.textContent = `(${hit.r}, ${hit.c}) · 🌊 SEA Outfall Zone`;
+        return;
+      }
+      const elevLabel = tile.elev === 2 ? 'High Ridge' : tile.elev === 1 ? 'Mid Ground' : 'Low Basin';
+      const conn = computeSeaConnectivity(state.grid, false);
+      const directDrained = isTileDirectlyDrainedToSea(state.grid, conn, hit.r, hit.c);
+      const adjDrained = !directDrained && isTileDrainedToSea(state.grid, conn, hit.r, hit.c);
+      const drainStatus = directDrained
+        ? 'Connected to SEA'
+        : adjDrained
+          ? 'Adjacent Drain (Build Drain Here)'
+          : 'No Outfall';
+      const risk = getTileFloodRisk(state.grid, conn, hit.r, hit.c).toUpperCase();
+      el.textContent = `(${hit.r}, ${hit.c}) · ${elevLabel} · ${drainStatus} · Risk: ${risk}`;
+    }
+
+    const OPPOSITE_EDGE = { N: 'S', S: 'N', E: 'W', W: 'E' };
+    const EDGE_DELTA = {
+      N: [-1, 0],
+      S: [1, 0],
+      W: [0, -1],
+      E: [0, 1]
+    };
+
+    function createMap(scenarioId = 'bay') {
+      // Procedural ridge & basin seed offsets so every playthrough has unique topography
+      const ridgeSeedR = Math.floor(Math.random() * 4);
+      const ridgeSeedC = Math.floor(Math.random() * 4);
+      const basinSeedR = 3 + Math.floor(Math.random() * 4);
+      const basinSeedC = 3 + Math.floor(Math.random() * 4);
+      const phaseA = Math.random() * Math.PI * 2;
+      const phaseB = Math.random() * Math.PI * 2;
+      const rawElev = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(0));
+
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          let isSea = c === SEA_COL;
+          if (scenarioId === 'delta' && r === GRID_SIZE - 1) {
+            isSea = true;
+          }
+          if (isSea) continue;
+
+          // Distance from SEA edges keeps coastal shoreline low while varying inland ridges & basins
+          const distFromEastSea = SEA_COL - 1 - c;
+          const distFromSouthSea = scenarioId === 'delta' ? (GRID_SIZE - 2 - r) : 8;
+          const coastDist = Math.min(distFromEastSea, distFromSouthSea);
+
+          // Smooth organic noise + random ridge focus
+          const wave = Math.sin(r * 0.75 + phaseA) * 0.45 + Math.cos(c * 0.75 + phaseB) * 0.45;
+          const focusDist = Math.hypot(r - ridgeSeedR, c - ridgeSeedC);
+          const ridgeBonus = Math.max(0, 1.35 - focusDist * 0.25);
+
+          let score = coastDist * 0.28 + wave + ridgeBonus;
+          if (scenarioId === 'basin') {
+            // Sinking Basin: deep central subsidence bowl so most of the city sits in low-lying Elev 0
+            const bowlDist = Math.hypot(r - basinSeedR, c - basinSeedC);
+            const bowlDepression = Math.max(0, 1.85 - bowlDist * 0.34);
+            score = score - 1.05 - bowlDepression;
+          } else if (scenarioId === 'delta') {
+            score -= 0.25;
+          }
+
+          if (coastDist <= 0) {
+            rawElev[r][c] = 0; // Immediate seafront tiles are always low-lying coastline
+          } else if (score >= 1.85) {
+            rawElev[r][c] = 2;
+          } else if (score >= 0.95) {
+            rawElev[r][c] = 1;
+          } else {
+            rawElev[r][c] = 0;
+          }
+        }
+      }
+
+      // Light smoothing pass so terrain forms natural hills & valleys rather than noisy checkerboards
       const grid = [];
       for (let r = 0; r < GRID_SIZE; r++) {
         const row = [];
         for (let c = 0; c < GRID_SIZE; c++) {
-          const isSea = c === SEA_COL;
-          let elev = 0;
+          let isSea = c === SEA_COL;
+          if (scenarioId === 'delta' && r === GRID_SIZE - 1) {
+            isSea = true;
+          }
+
+          let elev = rawElev[r][c];
           if (!isSea) {
-            if (c <= 2 && r <= 4) {
-              elev = 2; // High Ridge (north-west)
-            } else if (c <= 5 && r <= 7) {
-              elev = 1; // Mid Ground
+            const distFromEastSea = SEA_COL - 1 - c;
+            const distFromSouthSea = scenarioId === 'delta' ? (GRID_SIZE - 2 - r) : 8;
+            if (Math.min(distFromEastSea, distFromSouthSea) === 0) {
+              elev = 0;
             } else {
-              elev = 0; // Low Coastal Basin (cols 6-8 & southern lowland)
+              let sum = elev * 2;
+              let weight = 2;
+              for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                const nr = r + dr, nc = c + dc;
+                if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE) {
+                  sum += rawElev[nr][nc];
+                  weight++;
+                }
+              }
+              elev = Math.max(0, Math.min(2, Math.round(sum / weight)));
             }
           }
+
+          // Coastal Bay gets natural sandy beach tiles along the shoreline (Col 8 & occasional sandy coves in Col 7)
+          const isSand = !isSea && scenarioId === 'bay' && elev === 0 && (
+            c === SEA_COL - 1 || (c === SEA_COL - 2 && Math.sin(r * 1.1 + phaseA) > 0.15)
+          );
+
           row.push({
             r,
             c,
             isSea,
+            isSand,
             elev,
-            surface: null,      // 'road' | 'home' | 'shop' | 'park' | 'power' | 'water' | 'apartment'
-            hasDrain: false,    // Underground storm drain pipe
-            hasGate: false,     // Floodgate installed on this tile
-            gateClosed: false,  // false = OPEN (discharge), true = CLOSED (blocks high tide)
-            water: 0,           // 0..100 water depth
+            surface: null,       // 'road' | 'home' | 'shop' | 'park' | 'power' | 'water' | 'apartment'
+            edges: { N: false, S: false, E: false, W: false }, // Edge-spaced Flood Barriers between tiles
+            hasDrain: false,     // Underground storm drain pipe
+            hasGate: false,      // Penstock sluice valve installed on this tile
+            gateClosed: false,   // false = OPEN (discharge), true = CLOSED (blocks high tide)
+            hasTank: false,      // Upstream Underground Storage Tank
+            tankStored: 0,       // Current stored volume (0..120)
+            hasPump: false,      // Downstream Pumping Station
+            water: 0,            // 0..100 water depth
             flooded: false,
-            damaged: false      // True if severe flooding requires post-storm repair
+            damaged: false       // True if severe flooding requires post-storm repair
           });
         }
         grid.push(row);
       }
+
+      decoTrees = generateDecoTrees(grid);
       return grid;
     }
 
+    function isLandTile(tile) {
+      return Boolean(tile && !tile.isSea);
+    }
+
+    function isTileAdjacentToSea(grid, r, c) {
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (const [dr, dc] of dirs) {
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE && grid[nr][nc].isSea) {
+          return true;
+        }
+      }
+      return false;
+    }
+// ... existing code ...
     function countSurface(grid, pred) {
       let n = 0;
       for (let r = 0; r < GRID_SIZE; r++) {
-        for (let c = 0; c < SEA_COL; c++) {
-          if (grid[r][c].surface && pred(grid[r][c].surface)) n++;
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (isLandTile(grid[r][c]) && grid[r][c].surface && pred(grid[r][c].surface)) n++;
         }
       }
       return n;
     }
 
-    function countAnyGate(grid) {
+    function countAnyPenstock(grid) {
       let n = 0;
       for (let r = 0; r < GRID_SIZE; r++) {
-        for (let c = 0; c < SEA_COL; c++) {
-          if (grid[r][c].hasGate) n++;
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (isLandTile(grid[r][c]) && grid[r][c].hasGate) n++;
+        }
+      }
+      return n;
+    }
+
+    function countAnyBarrier(grid) {
+      let n = 0;
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (!isLandTile(grid[r][c])) continue;
+          const e = grid[r][c].edges;
+          if (e.N) n++;
+          if (e.W) n++;
+          if ((r === GRID_SIZE - 1 || !isLandTile(grid[r + 1]?.[c])) && e.S) n++;
+          if ((c === GRID_SIZE - 1 || !isLandTile(grid[r]?.[c + 1])) && e.E) n++;
+        }
+      }
+      return n;
+    }
+
+    function countAnyTank(grid) {
+      let n = 0;
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (isLandTile(grid[r][c]) && grid[r][c].hasTank) n++;
+        }
+      }
+      return n;
+    }
+
+    function countAnyPump(grid) {
+      let n = 0;
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (isLandTile(grid[r][c]) && grid[r][c].hasPump) n++;
         }
       }
       return n;
@@ -471,39 +922,59 @@
       const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
       for (const [dr, dc] of dirs) {
         const nr = r + dr, nc = c + dc;
-        if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < SEA_COL) {
+        if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE && isLandTile(grid[nr][nc])) {
           if (grid[nr][nc].surface === 'road') return true;
         }
       }
       return false;
     }
 
+    function hasEdgeBarrier(grid, r, c, dir) {
+      const tile = grid[r]?.[c];
+      return Boolean(tile && tile.edges && tile.edges[dir]);
+    }
+
+    function setEdgeBarrier(grid, r, c, dir, value) {
+      const tile = grid[r]?.[c];
+      if (!tile || !isLandTile(tile)) return;
+      tile.edges[dir] = value;
+      const delta = EDGE_DELTA[dir];
+      if (delta) {
+        const nr = r + delta[0];
+        const nc = c + delta[1];
+        const nb = grid[nr]?.[nc];
+        if (nb && isLandTile(nb)) {
+          nb.edges[OPPOSITE_EDGE[dir]] = value;
+        }
+      }
+    }
+
     function countRoadAdjacentShops(grid) {
       let n = 0;
       for (let r = 0; r < GRID_SIZE; r++) {
-        for (let c = 0; c < SEA_COL; c++) {
-          if (grid[r][c].surface === 'shop' && isAdjacentToRoad(grid, r, c)) n++;
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (isLandTile(grid[r][c]) && grid[r][c].surface === 'shop' && isAdjacentToRoad(grid, r, c)) n++;
         }
       }
       return n;
     }
 
     /**
-     * Computes drainage network connectivity to SEA (column 9).
-     * Returns a 2D boolean array `connected[r][c]` indicating whether a drain/gate tile
-     * has an unbroken chain of drains/gates reaching col 8 adjacent to SEA.
-     * If `respectOpenOutfall` is true, the coastal outlet gate must also be OPEN to discharge.
+     * Computes drainage network connectivity to any SEA tile (col 9 or Delta south row 9).
      */
     function computeSeaConnectivity(grid, respectOpenOutfall = false) {
       const connected = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(false));
       const queue = [];
 
       for (let r = 0; r < GRID_SIZE; r++) {
-        const outlet = grid[r][SEA_COL - 1];
-        if (outlet.hasDrain || outlet.hasGate) {
-          if (!respectOpenOutfall || !outlet.hasGate || !outlet.gateClosed) {
-            connected[r][SEA_COL - 1] = true;
-            queue.push([r, SEA_COL - 1]);
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const tile = grid[r][c];
+          if (!isLandTile(tile) || !isTileAdjacentToSea(grid, r, c)) continue;
+          if (tile.hasDrain || tile.hasGate || tile.hasPump) {
+            if (!respectOpenOutfall || !tile.hasGate || !tile.gateClosed || tile.hasPump) {
+              connected[r][c] = true;
+              queue.push([r, c]);
+            }
           }
         }
       }
@@ -513,39 +984,61 @@
         const [r, c] = queue.shift();
         for (const [dr, dc] of dirs) {
           const nr = r + dr, nc = c + dc;
-          if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < SEA_COL && !connected[nr][nc]) {
-            const tile = grid[nr][nc];
-            if (tile.hasDrain || tile.hasGate) {
-              if (!respectOpenOutfall || !tile.hasGate || !tile.gateClosed) {
-                connected[nr][nc] = true;
-                queue.push([nr, nc]);
-              }
+          if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) continue;
+          if (connected[nr][nc]) continue;
+          const nb = grid[nr][nc];
+          if (!isLandTile(nb)) continue;
+          if (nb.hasDrain || nb.hasGate || nb.hasTank || nb.hasPump) {
+            connected[nr][nc] = true;
+            queue.push([nr, nc]);
+          }
+        }
+      }
+
+      return connected;
+    }
+
+    function isTileDirectlyDrainedToSea(grid, connectedMap, r, c) {
+      return Boolean(connectedMap[r]?.[c]);
+    }
+
+    function isBufferedByStorageTank(grid, r, c) {
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE) {
+            const t = grid[nr][nc];
+            if (isLandTile(t) && t.hasTank && t.tankStored < 115) {
+              return t;
             }
           }
         }
       }
-      return connected;
+      return null;
     }
 
     function isTileDrainedToSea(grid, connectedMap, r, c) {
-      if (connectedMap[r][c]) return true;
+      if (connectedMap[r]?.[c]) return true;
       const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
       for (const [dr, dc] of dirs) {
         const nr = r + dr, nc = c + dc;
-        if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < SEA_COL && connectedMap[nr][nc]) {
+        if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE && connectedMap[nr]?.[nc]) {
           return true;
         }
       }
       return false;
     }
 
-    function countDrainedBuildingsConnectedToSea(grid) {
-      const conn = computeSeaConnectivity(grid, false);
+    function isLowLyingTile(tile) {
+      return Boolean(tile && !tile.isSea && tile.elev === 0);
+    }
+
+    function countLowLyingBuildings(grid) {
       let count = 0;
       for (let r = 0; r < GRID_SIZE; r++) {
-        for (let c = 0; c < SEA_COL; c++) {
-          const s = grid[r][c].surface;
-          if (s && s !== 'road' && s !== 'park' && isTileDrainedToSea(grid, conn, r, c)) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const t = grid[r][c];
+          if (isLowLyingTile(t) && t.surface && t.surface !== 'road' && t.surface !== 'park') {
             count++;
           }
         }
@@ -553,35 +1046,94 @@
       return count;
     }
 
+    function countLowLyingResidential(grid) {
+      let bldgs = 0;
+      let citizens = 0;
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const t = grid[r][c];
+          if (isLowLyingTile(t) && (t.surface === 'home' || t.surface === 'apartment')) {
+            bldgs++;
+            citizens += t.surface === 'apartment' ? 36 : 12;
+          }
+        }
+      }
+      return { bldgs, citizens };
+    }
+
+    function countLowLandDistrictBarriers(grid) {
+      const dirs = [
+        ['N', -1, 0],
+        ['S', 1, 0],
+        ['W', 0, -1],
+        ['E', 0, 1]
+      ];
+      const countedEdges = new Set();
+
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const t = grid[r][c];
+          if (!isLowLyingTile(t)) continue;
+          const isOccupiedLowLand = Boolean(t.surface && t.surface !== 'road' && t.surface !== 'park');
+          const isSeaShoreline = isTileAdjacentToSea(grid, r, c);
+          if (!isOccupiedLowLand && !isSeaShoreline) continue;
+
+          for (const [dir, dr, dc] of dirs) {
+            if (!hasEdgeBarrier(grid, r, c, dir)) continue;
+            const nr = r + dr, nc = c + dc;
+            const nb = grid[nr]?.[nc];
+            const facesSeaOrOuter = !nb || nb.isSea;
+            const facesLowerOrDistrict = nb && isLowLyingTile(nb);
+            if (facesSeaOrOuter || facesLowerOrDistrict || isOccupiedLowLand) {
+              const key = (dir === 'N' || dir === 'W' || !nb || nb.isSea)
+                ? `${r},${c},${dir}`
+                : `${nr},${nc},${OPPOSITE_EDGE[dir]}`;
+              countedEdges.add(key);
+            }
+          }
+        }
+      }
+      return countedEdges.size;
+    }
+
     /**
      * Evaluates Flood Risk level ('high' | 'moderate' | 'low') for each inland tile.
+     * Reflects live Penstock OPEN/CLOSED state so coastal tiles with OPEN gates warn of backflow.
      */
     function getTileFloodRisk(grid, connectedMap, r, c) {
       const t = grid[r][c];
       if (t.isSea) return 'sea';
 
-      const drained = isTileDrainedToSea(grid, connectedMap, r, c);
-      const isCoastal = c === SEA_COL - 1;
-      const coastalProtected = isCoastal && t.hasGate && t.gateClosed;
+      const directDrained = isTileDirectlyDrainedToSea(grid, connectedMap, r, c);
+      const adjDrained = isTileDrainedToSea(grid, connectedMap, r, c);
+      const buffered = Boolean(isBufferedByStorageTank(grid, r, c));
+      const isCoastal = isTileAdjacentToSea(grid, r, c);
+      const hasEdgeProtection = hasEdgeBarrier(grid, r, c, 'E') || hasEdgeBarrier(grid, r, c, 'S') || hasEdgeBarrier(grid, r, c, 'N') || hasEdgeBarrier(grid, r, c, 'W');
+      const seaSideProtected = (grid[r]?.[c + 1]?.isSea && hasEdgeBarrier(grid, r, c, 'E')) ||
+                               (grid[r + 1]?.[c]?.isSea && hasEdgeBarrier(grid, r, c, 'S'));
+      const gateClosedProtected = t.hasGate && t.gateClosed;
+      const coastalProtected = isCoastal && (gateClosedProtected || seaSideProtected || t.hasPump);
 
       if (t.elev === 2) {
-        return 'low';
+        return directDrained || buffered ? 'low' : 'moderate';
       }
 
       if (t.elev === 0) {
         if (isCoastal && !coastalProtected) return 'high';
-        if (!drained) return 'high';
-        return 'low';
+        if (directDrained) return 'low';
+        if (adjDrained || buffered || hasEdgeProtection) return 'moderate';
+        return 'high';
       }
 
-      if (!drained) return 'moderate';
-      return 'low';
+      if (directDrained || buffered) return 'low';
+      return 'moderate';
     }
 
     // =========================================================================
-    // 4. GAME STATE & FRESH SESSION INITIALIZATION
+    // 4. GAME STATE, SAVE/CONTINUE & SCENARIO INITIALIZATION
     // =========================================================================
     const state = {
+      scenarioId: 'bay',
       money: 1200,
       xp: 0,
       level: 1,
@@ -593,32 +1145,100 @@
       waterUse: 0,
       netIncome: 0,
       floodedBuildingsCount: 0,
+      totalBuildingsCount: 0,
+      floodPct: 0,
       viewLayer: 'surface', // 'surface' | 'underground' | 'risk'
       selectedTool: 'home',
+      simSpeed: 1,          // 1 | 1.5 | 2
       weather: {
         phase: 'clear',     // 'clear' | 'warning' | 'active'
         kind: 'typhoon',    // 'typhoon' | 'rain'
-        timer: 75,          // Delay first storm so player completes initial setup
+        timer: 75,
         firstAlertDone: false,
         stormCount: 0
       },
       cleanStorms: 0,
       peakFlooded: 0,
       goalIndex: 0,
-      pausedByModal: false,
-      grid: createMap()
+      scenarioCompleted: false,
+      gameOverTriggered: false,
+      pausedByModal: true,
+      grid: createMap('bay')
     };
 
     function saveGame() {
-      // Cross-reload persistence intentionally disabled: every page load/refresh starts clean
-      purgeSavedRecords();
+      try {
+        const payload = {
+          scenarioId: state.scenarioId,
+          money: state.money,
+          xp: state.xp,
+          level: state.level,
+          cleanStorms: state.cleanStorms,
+          goalIndex: state.goalIndex,
+          scenarioCompleted: state.scenarioCompleted,
+          weather: state.weather,
+          grid: state.grid,
+          savedAt: Date.now()
+        };
+        localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
+        refreshContinueButton();
+      } catch (_) {}
     }
 
-    function initFreshSession() {
-      purgeSavedRecords();
-      state.money = 1200;
+    function loadSavedGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+        if (!data || !Array.isArray(data.grid) || data.grid.length !== GRID_SIZE) return false;
+
+        state.scenarioId = data.scenarioId && SCENARIOS[data.scenarioId] ? data.scenarioId : 'bay';
+        state.money = typeof data.money === 'number' ? data.money : 1200;
+        state.xp = data.xp || 0;
+        state.level = data.level || 1;
+        state.cleanStorms = data.cleanStorms || 0;
+        state.goalIndex = data.goalIndex || 0;
+        state.scenarioCompleted = Boolean(data.scenarioCompleted);
+        state.gameOverTriggered = false;
+        state.weather = data.weather || { phase: 'clear', kind: 'typhoon', timer: 75, firstAlertDone: false, stormCount: 0 };
+        state.grid = data.grid;
+        decoTrees = generateDecoTrees(state.grid);
+        state.viewLayer = 'surface';
+        state.selectedTool = 'home';
+        state.simSpeed = 1;
+        const speedBtn = document.getElementById('btn-speed');
+        if (speedBtn) speedBtn.textContent = '1x';
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function refreshContinueButton() {
+      const btn = document.getElementById('btn-continue-save');
+      const badge = document.getElementById('save-meta-badge');
+      if (!btn || !badge) return;
+      try {
+        const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+        if (!raw) {
+          btn.classList.add('hidden');
+          return;
+        }
+        const data = JSON.parse(raw);
+        const scName = SCENARIOS[data.scenarioId]?.name || 'Coastal Bay';
+        badge.textContent = `${scName} · $${Math.floor(data.money || 0).toLocaleString()}`;
+        btn.classList.remove('hidden');
+      } catch (_) {
+        btn.classList.add('hidden');
+      }
+    }
+
+    function startScenario(scenarioId = 'bay') {
+      const sc = SCENARIOS[scenarioId] || SCENARIOS.bay;
+      state.scenarioId = sc.id;
+      state.money = sc.startMoney;
       state.xp = 0;
-      state.level = 1;
+      state.level = sc.startLevel;
       state.pop = 0;
       state.happiness = 75;
       state.powerSupply = 0;
@@ -629,35 +1249,63 @@
       state.floodedBuildingsCount = 0;
       state.viewLayer = 'surface';
       state.selectedTool = 'home';
+      state.simSpeed = 1;
+      const speedBtn = document.getElementById('btn-speed');
+      if (speedBtn) speedBtn.textContent = '1x';
       state.weather = {
         phase: 'clear',
         kind: 'typhoon',
-        timer: 75,
+        timer: sc.stormInterval,
         firstAlertDone: false,
         stormCount: 0
       };
       state.cleanStorms = 0;
       state.peakFlooded = 0;
-      state.goalIndex = 0;
+      state.goalIndex = sc.sandbox ? GOALS.length : 0;
+      state.scenarioCompleted = sc.sandbox;
+      state.gameOverTriggered = false;
       state.pausedByModal = false;
-      state.grid = createMap();
+      state.grid = createMap(sc.id);
+
+      vehicles = [];
+      pedestrians = [];
+      raindrops = [];
+      splashParticles = [];
+      closeInspector();
+      centerCamera();
+      setViewMode('surface');
+      const activeToolDef = TOOLS.find(x => x.id === state.selectedTool) || TOOLS[2];
+      document.getElementById('tool-hint').textContent = activeToolDef.hint;
+      updateTelemetry(null);
+      recalcStats();
+      renderToolbar();
+      updateHUD();
+      saveGame();
+
+      document.getElementById('title-screen').classList.add('hidden');
+      toast(`Started ${sc.name}!`, 'sky');
     }
 
     // =========================================================================
-    // 5. SIMULATION: ECONOMY, RELIABLE HYDROLOGY & WEATHER
+    // 5. SIMULATION: ECONOMY, RELIABLE HYDROLOGY, WIN/LOSE & WEATHER
     // =========================================================================
     const BUILDING_FLOOD_THRESHOLD = 46;
 
     function recalcStats() {
       let pop = 0, grossTax = 0, maint = 0;
       let pSup = 0, pUse = 0, wSup = 0, wUse = 0;
-      let parkCount = 0, floodedBldgs = 0, damagedBldgs = 0;
+      let parkCount = 0, floodedBldgs = 0, damagedBldgs = 0, totalBldgs = 0;
+
+      maint += countAnyBarrier(state.grid);
 
       for (let r = 0; r < GRID_SIZE; r++) {
-        for (let c = 0; c < SEA_COL; c++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
           const tile = state.grid[r][c];
+          if (!isLandTile(tile)) continue;
           if (tile.hasDrain) maint += 1;
           if (tile.hasGate) maint += 2;
+          if (tile.hasTank) { maint += 4; pUse += 1; }
+          if (tile.hasPump) { maint += 6; pUse += 3; }
 
           const s = tile.surface;
           if (!s) continue;
@@ -669,6 +1317,10 @@
           if (def.waterSup) wSup += def.waterSup;
           if (def.power) pUse += def.power;
           if (def.water) wUse += def.water;
+
+          if (s !== 'road' && s !== 'park') {
+            totalBldgs++;
+          }
 
           if (tile.flooded && s !== 'road' && s !== 'park') {
             floodedBldgs++;
@@ -698,67 +1350,186 @@
       state.waterSupply = wSup;
       state.waterUse = wUse;
       state.floodedBuildingsCount = floodedBldgs;
+      state.totalBuildingsCount = totalBldgs;
+      state.floodPct = totalBldgs > 0 ? Math.round((floodedBldgs / totalBldgs) * 100) : 0;
 
-      let happy = 76 + Math.min(18, parkCount * 4);
+      let happy = 75 + Math.min(20, parkCount * 4);
       if (pUse > pSup) happy -= 14;
       if (wUse > wSup && pop > 0) happy -= 10;
       happy -= floodedBldgs * 7;
       happy -= damagedBldgs * 4;
       state.happiness = Math.max(25, Math.min(100, happy));
 
-      const mult = 0.65 + (state.happiness / 100) * 0.6;
+      // Clear, predictable tax multiplier: 1.00x at 75% base happiness (+0.20x at 100%, 0.70x at 25%)
+      const mult = Math.round((0.55 + (state.happiness / 100) * 0.6) * 100) / 100;
       state.netIncome = Math.round((grossTax * mult - maint) * 10) / 10;
+
+      // Failure checks (Bankruptcy <= -$350 or Catastrophic Inundation >45% with at least 3 buildings)
+      if (!state.gameOverTriggered && !state.pausedByModal) {
+        if (state.money <= -350) {
+          triggerGameOver(
+            '💸 Fiscal Bankruptcy (-$350)',
+            'Maintenance and flood repair costs exceeded city revenues. Balance tax-generating shops with affordable early flood barriers before scaling up heavy pumps.'
+          );
+        } else if (totalBldgs >= 3 && state.floodPct > 45) {
+          triggerGameOver(
+            `🌊 Catastrophic Flood Emergency (${state.floodPct}% > 45% Limit)`,
+            'More than 45% of your city’s buildings were inundated simultaneously. Protect coastal borders with Edge Barriers, close Penstocks during Typhoons, and link drains to SEA.'
+          );
+        }
+      }
     }
 
-    /**
-     * Deterministic, causal hydrology step (runs every 0.5s):
-     * 1. High Ridge (elev 2) naturally sheds water downhill and rarely pools.
-     * 2. Typhoon High Tide pushes seawater onto col 8 ONLY if that coastal tile lacks a CLOSED Floodgate.
-     * 3. Connected Storm Drains with OPEN outlets reliably evacuate up to 14 water/tick to SEA,
-     *    guaranteeing that drained buildings + proper gate posture achieve 0-flood survival.
-     */
+    function triggerGameOver(headline, explanation) {
+      state.gameOverTriggered = true;
+      state.pausedByModal = true;
+      sfx.playWarning();
+      openModal(
+        headline,
+        `<div class="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 font-bold text-xs">${explanation}</div>
+         <p class="text-xs text-slate-500">You can take a one-time Emergency Federal Grant (+$800) to keep playing, restart this scenario, or return to the Scenario Menu.</p>`,
+        [
+          {
+            label: 'Emergency Bailout (+$800)',
+            className: 'px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm',
+            onClick: () => {
+              state.money = Math.max(400, state.money + 800);
+              for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                  state.grid[r][c].water = 0;
+                  state.grid[r][c].flooded = false;
+                }
+              }
+              state.gameOverTriggered = false;
+              closeModal();
+              recalcStats();
+              updateHUD();
+              toast('Emergency grant approved (+$800)!', 'amber');
+            }
+          },
+          {
+            label: 'Restart Scenario',
+            className: 'px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold shadow-sm',
+            onClick: () => {
+              closeModal();
+              startScenario(state.scenarioId);
+            }
+          },
+          {
+            label: 'Scenario Menu',
+            className: 'px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold',
+            onClick: () => {
+              closeModal();
+              state.pausedByModal = true;
+              refreshContinueButton();
+              document.getElementById('title-screen').classList.remove('hidden');
+            }
+          }
+        ]
+      );
+    }
+
+    function showScenarioVictoryScorecard() {
+      state.scenarioCompleted = true;
+      state.pausedByModal = true;
+      saveGame();
+      sfx.playMilestone();
+
+      const scName = SCENARIOS[state.scenarioId]?.name || 'Coastal Bay';
+      const grade = state.money >= 2500 && state.happiness >= 85 ? 'S' : state.money >= 1200 ? 'A' : 'B';
+
+      openModal(
+        `🏆 Scenario Complete: ${scName}!`,
+        `<div class="p-4 rounded-2xl bg-gradient-to-br from-emerald-50 to-sky-50 border border-emerald-200 text-center">
+           <div class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-700">Resilience Engineering Grade</div>
+           <div class="text-4xl font-black text-emerald-600 my-1">Rank ${grade}</div>
+           <div class="text-xs font-semibold text-slate-600">Treasury: $${Math.floor(state.money).toLocaleString()} · Citizens: ${state.pop} · Flood-Free Storms: ${state.cleanStorms}</div>
+         </div>
+         <p class="text-xs text-slate-600">You mastered layered flood defense across <strong>${scName}</strong>! Continue expanding in Endless Mode or try a tougher scenario.</p>`,
+        [
+          {
+            label: 'Keep Playing (Endless)',
+            className: 'px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold shadow-sm',
+            onClick: () => closeModal()
+          },
+          {
+            label: 'Choose Next Scenario',
+            className: 'px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold shadow-sm',
+            onClick: () => {
+              closeModal();
+              state.pausedByModal = true;
+              refreshContinueButton();
+              document.getElementById('title-screen').classList.remove('hidden');
+            }
+          }
+        ]
+      );
+    }
+
     function stepHydrology() {
       const nextWater = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(0));
       const isActive = state.weather.phase === 'active';
       const isTyphoon = isActive && state.weather.kind === 'typhoon';
       const isRain = isActive && state.weather.kind === 'rain';
+      const surgeMult = SCENARIOS[state.scenarioId]?.surgeMultiplier || 1.0;
 
       const openOutfallMap = computeSeaConnectivity(state.grid, true);
+      const hasPower = state.powerSupply >= state.powerUse;
 
       for (let r = 0; r < GRID_SIZE; r++) {
-        for (let c = 0; c < SEA_COL; c++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
           const tile = state.grid[r][c];
+          if (!isLandTile(tile)) continue;
           let w = tile.water;
 
           // 1. Weather inflow
           if (isRain) {
             const runoff = tile.elev === 2 ? 1.8 : (tile.surface && tile.surface !== 'park' ? 5.2 : 3.4);
-            w += runoff;
+            w += runoff * surgeMult;
           } else if (isTyphoon) {
             const rainPart = tile.elev === 2 ? 1.2 : 3.2;
             w += rainPart;
 
-            // High-tide surge along coastal column (col 8)
-            if (c === SEA_COL - 1) {
-              if (tile.hasGate && tile.gateClosed) {
+            // High-tide surge along any coastal tile adjacent to SEA (col 9 or Delta south row 9)
+            if (isTileAdjacentToSea(state.grid, r, c)) {
+              const eastSeaBlocked = gridSeaBlocked(state.grid, r, c, 'E', 0, 1);
+              const southSeaBlocked = gridSeaBlocked(state.grid, r, c, 'S', 1, 0);
+              if ((tile.hasGate && tile.gateClosed) || tile.hasPump) {
                 w = Math.max(0, w - 1.5);
+              } else if (eastSeaBlocked || southSeaBlocked) {
+                w += 2.8 * surgeMult;
               } else {
-                w += 13.5;
+                w += 13.5 * surgeMult;
               }
             }
           } else {
-            // Clear sky natural evaporation
             w = Math.max(0, w - 3.5);
+            if (tile.hasTank && tile.tankStored > 0) {
+              tile.tankStored = Math.max(0, tile.tankStored - 8);
+            }
           }
 
-          // 2. Underground Storm Drain discharge to SEA (when connected to OPEN outfall)
+          // 2. Upstream Storage Tank retention
+          const tank = isBufferedByStorageTank(state.grid, r, c);
+          if (tank && w > 4) {
+            const absorbed = Math.min(w * 0.65, 9.0, 120 - tank.tankStored);
+            w -= absorbed;
+            tank.tankStored += absorbed;
+          }
+
+          // 3. Downstream Pumping Station active discharge
+          if (tile.hasPump && hasPower) {
+            w = Math.max(0, w - 22.0);
+          }
+
+          // 4. Underground Storm Drain discharge to SEA
           if (isTileDrainedToSea(state.grid, openOutfallMap, r, c)) {
             w = Math.max(0, w - 14.0);
           } else if (tile.hasDrain) {
             w = Math.max(0, w - 1.2);
           }
 
-          // 3. Natural elevation cap so high ridges don't flood
+          // 5. Natural elevation cap on High Ridges
           if (tile.elev === 2) {
             w = Math.min(26, w);
           }
@@ -767,20 +1538,28 @@
         }
       }
 
-      // 4. Downhill & inland surge spreading (blocked by CLOSED floodgates)
-      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      // 6. Downhill & inland surge spreading
+      const dirEntries = [
+        ['S', 1, 0],
+        ['N', -1, 0],
+        ['E', 0, 1],
+        ['W', 0, -1]
+      ];
       for (let r = 0; r < GRID_SIZE; r++) {
-        for (let c = 0; c < SEA_COL; c++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
           const src = state.grid[r][c];
+          if (!isLandTile(src)) continue;
           let w = nextWater[r][c];
           if (w <= 8) continue;
 
-          for (const [dr, dc] of dirs) {
+          for (const [edgeDir, dr, dc] of dirEntries) {
             const nr = r + dr, nc = c + dc;
-            if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= SEA_COL) continue;
+            if (nr < 0 || nr >= GRID_SIZE || nc < 0 || nc >= GRID_SIZE) continue;
             const dst = state.grid[nr][nc];
+            if (!isLandTile(dst)) continue;
 
             if ((src.hasGate && src.gateClosed) || (dst.hasGate && dst.gateClosed)) continue;
+            if (hasEdgeBarrier(state.grid, r, c, edgeDir)) continue;
 
             if (dst.elev < src.elev) {
               const flow = Math.min(w * 0.28, 7.5);
@@ -795,406 +1574,628 @@
         }
       }
 
-      // 5. Apply new water values and check building flood status
-      let currentFloodedBldgs = 0;
+      // 7. Apply new water values and check building flood status
+      let floodedCount = 0;
       for (let r = 0; r < GRID_SIZE; r++) {
-        for (let c = 0; c < SEA_COL; c++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
           const tile = state.grid[r][c];
+          if (!isLandTile(tile)) continue;
           tile.water = nextWater[r][c];
-
           const isBuilding = tile.surface && tile.surface !== 'road' && tile.surface !== 'park';
           if (isBuilding && tile.water >= BUILDING_FLOOD_THRESHOLD) {
             tile.flooded = true;
-            if (tile.water >= 72) tile.damaged = true;
-            currentFloodedBldgs++;
+            floodedCount++;
+            if (tile.water >= 75) tile.damaged = true;
           } else {
             tile.flooded = false;
           }
         }
       }
+      state.peakFlooded = Math.max(state.peakFlooded, floodedCount);
+    }
 
-      if (isActive && currentFloodedBldgs > state.peakFlooded) {
-        state.peakFlooded = currentFloodedBldgs;
-      }
+    function gridSeaBlocked(grid, r, c, dir, dr, dc) {
+      const nb = grid[r + dr]?.[c + dc];
+      return Boolean(nb && nb.isSea && hasEdgeBarrier(grid, r, c, dir));
     }
 
     function stepWeather(dt) {
       const w = state.weather;
+      const sc = SCENARIOS[state.scenarioId] || SCENARIOS.bay;
       w.timer -= dt;
 
-      if (w.phase === 'clear' && w.timer <= 0) {
-        w.phase = 'warning';
-        w.timer = 14;
-        if (!w.firstAlertDone) {
-          w.kind = 'typhoon';
-          w.firstAlertDone = true;
-        } else {
-          w.kind = Math.random() < 0.52 ? 'typhoon' : 'rain';
+      if (w.phase === 'clear') {
+        if (w.timer <= 0) {
+          w.phase = 'warning';
+          w.timer = 15;
+          w.kind = (w.stormCount % 2 === 0) ? 'typhoon' : 'rain';
+          w.stormCount++;
+          sfx.playWarning();
+          if (w.kind === 'typhoon') {
+            toast('🌀 TYPHOON SURGE IN 15s! Switch to Underground Drains and CLOSE coastal Penstocks!', 'rose');
+          } else {
+            toast('🌧️ HEAVY RAINSTORM IN 15s! Keep Penstocks OPEN so drains discharge to SEA!', 'amber');
+          }
         }
-        sfx.playWarning();
-        if (w.kind === 'typhoon') {
-          toast('🌀 Typhoon Alert (14s): CLOSE coastal Floodgates to block High Tide!', 'amber');
-        } else {
-          toast('🌧️ Heavy Rain Alert (14s): OPEN Floodgates so drains empty to SEA!', 'sky');
+      } else if (w.phase === 'warning') {
+        if (w.timer <= 0) {
+          w.phase = 'active';
+          w.timer = w.kind === 'typhoon' ? 22 : 20;
+          state.peakFlooded = 0;
+          toast(
+            w.kind === 'typhoon'
+              ? '🌊 TYPHOON LANDFALL! High-tide surge hitting coastal edges!'
+              : '⛈️ RAINSTORM ACTIVE! Runoff surging downhill toward low basins!',
+            w.kind === 'typhoon' ? 'rose' : 'sky'
+          );
         }
-      } else if (w.phase === 'warning' && w.timer <= 0) {
-        w.phase = 'active';
-        w.timer = 22;
-        w.stormCount++;
-        state.peakFlooded = 0;
-        sfx.setRain(true);
-      } else if (w.phase === 'active' && w.timer <= 0) {
-        const finishedKind = w.kind;
-        const peak = state.peakFlooded;
-        w.phase = 'clear';
-        w.timer = 75;
-        sfx.setRain(false);
+      } else if (w.phase === 'active') {
+        if (w.timer <= 0) {
+          w.phase = 'clear';
+          w.timer = sc.stormInterval;
+          const eventKind = w.kind;
+          const floodedPeak = state.peakFlooded;
 
-        if (peak === 0) {
-          state.cleanStorms++;
-          state.money += 250;
-          addXP(80);
-          sfx.playMilestone();
-          showPostEventReport(finishedKind, 0, true);
-        } else {
-          showPostEventReport(finishedKind, peak, false);
+          let damagedCount = 0;
+          for (let r = 0; r < GRID_SIZE; r++) {
+            for (let c = 0; c < GRID_SIZE; c++) {
+              if (state.grid[r][c].damaged) damagedCount++;
+            }
+          }
+
+          if (floodedPeak === 0) {
+            const hasAnyBuilding = state.totalBuildingsCount > 0;
+            const unlockedDefensePhase = state.goalIndex >= 4 || SCENARIOS[state.scenarioId]?.sandbox;
+            const hasLowBasinExposure = countLowLyingBuildings(state.grid) >= 1;
+            const countsTowardGoal = hasAnyBuilding && unlockedDefensePhase && hasLowBasinExposure;
+
+            if (countsTowardGoal) {
+              state.cleanStorms++;
+            }
+            if (hasAnyBuilding) {
+              state.money += 180;
+              addXP(60);
+              sfx.playMilestone();
+            }
+            showPostStormReport(eventKind, 0, 0, countsTowardGoal, unlockedDefensePhase, hasLowBasinExposure, hasAnyBuilding);
+          } else {
+            const repairCost = damagedCount * 65;
+            state.money -= repairCost;
+            for (let r = 0; r < GRID_SIZE; r++) {
+              for (let c = 0; c < GRID_SIZE; c++) {
+                state.grid[r][c].damaged = false;
+              }
+            }
+            sfx.playWarning();
+            showPostStormReport(eventKind, floodedPeak, repairCost, false, true, true, true);
+          }
         }
       }
     }
 
-    function showPostEventReport(kind, peakFlooded, floodFree) {
+    function showPostStormReport(kind, floodedPeak, repairCost, countsTowardGoal = true, unlockedDefensePhase = true, hasLowBasinExposure = true, hasAnyBuilding = true) {
       state.pausedByModal = true;
-      const isTyphoon = kind === 'typhoon';
-      const title = isTyphoon ? '🌀 Typhoon High-Tide Report' : '🌧️ Heavy Rainstorm Report';
+      const isClean = floodedPeak === 0;
+      const title = !hasAnyBuilding
+        ? `ℹ️ ${kind === 'typhoon' ? 'Typhoon' : 'Rainstorm'} Passed — Empty Map`
+        : isClean
+          ? `✅ ${kind === 'typhoon' ? 'Typhoon' : 'Rainstorm'} Survived Flood-Free!`
+          : `⚠️ Post-${kind === 'typhoon' ? 'Typhoon' : 'Rainstorm'} Damage Report`;
 
-      const advice = isTyphoon
-        ? `<div class="p-2.5 rounded-xl bg-amber-950/70 border border-amber-700/60 text-amber-200 text-xs">
-             <strong>Typhoon Rule:</strong> High tide pushes seawater in from column 9. Keep coastal <strong>🚧 Floodgates CLOSED</strong> during Typhoons to block sea backflow, then <strong>OPEN</strong> them afterward to drain inland water.
-           </div>`
-        : `<div class="p-2.5 rounded-xl bg-sky-950/70 border border-sky-700/60 text-sky-200 text-xs">
-             <strong>Rainstorm Rule:</strong> Rain falls across inland tiles without sea surge. Keep <strong>🚧 Floodgates OPEN</strong> and connect <strong>🕳️ Storm Drains</strong> from buildings to SEA so water discharges immediately.
-           </div>`;
+      const advice = kind === 'typhoon'
+        ? '<strong>Typhoon Tip:</strong> Keep coastal <strong>Penstocks CLOSED</strong> and line sea borders with <strong>Edge Flood Barriers</strong> during high-tide surges, then reopen Penstocks afterward.'
+        : '<strong>Rainstorm Tip:</strong> Keep coastal <strong>Penstocks OPEN</strong> so inland <strong>Storm Drains</strong> and upstream <strong>Storage Tanks</strong> can discharge runoff to SEA.';
 
-      const statusBanner = floodFree
-        ? `<div class="p-2.5 rounded-xl bg-emerald-950/80 border border-emerald-600/60 text-emerald-200 font-semibold">
-             ✅ Zero Flooded Buildings! Earned +$250 resilience bonus & +80 XP.
-           </div>`
-        : `<div class="p-2.5 rounded-xl bg-rose-950/80 border border-rose-600/60 text-rose-200 font-semibold">
-             ⚠️ Peak Flooded Buildings: ${peakFlooded}. Flooded buildings pause tax income; severely damaged ones need $60 repair.
-           </div>`;
+      let qualificationNote = '';
+      if (isClean && !countsTowardGoal) {
+        if (!hasAnyBuilding) {
+          qualificationNote = '<p class="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2">No buildings were on the map to test—no Resilience Bonus or mission credit awarded.</p>';
+        } else if (!unlockedDefensePhase) {
+          qualificationNote = '<p class="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2">Note: Flood-free storm milestones unlock at Mission 5 once coastal defense tools are deployed.</p>';
+        } else {
+          qualificationNote = '<p class="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2">Note: To count toward Missions 5 & 8, at least 1 building must be located in a low-lying (Elev 0) flood zone.</p>';
+        }
+      }
 
-      openModal(
-        title,
-        `${statusBanner}${advice}<p class="text-[11px] text-slate-400">Simulation is paused while you review this report.</p>`,
-        [
-          {
-            label: 'Resume City',
-            className: 'px-4 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold',
-            onClick: () => closeModal()
-          }
-        ]
-      );
+      const body = !hasAnyBuilding
+        ? `<div class="p-3 rounded-2xl bg-slate-100 border border-slate-200 text-slate-800 font-bold text-xs">
+             0 buildings tested · Resilience Bonus: <strong>+$0</strong> (Build homes & defenses to earn storm rewards).
+           </div>
+           ${qualificationNote}
+           <p class="text-xs text-slate-600">${advice}</p>`
+        : isClean
+          ? `<div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold text-xs">
+               Zero buildings flooded! Resilience Bonus: <strong>+$180</strong> & <strong>+60 XP</strong> (Tested Flood-Free Storms: ${state.cleanStorms}).
+             </div>
+             ${qualificationNote}
+             <p class="text-xs text-slate-600">${advice}</p>`
+          : `<div class="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 font-bold text-xs">
+               Peak Flooded Buildings: <strong>${floodedPeak}</strong> · Emergency Cleanup & Repairs: <strong>-$${repairCost}</strong>
+             </div>
+             <p class="text-xs text-slate-600">${advice}</p>`;
+
+      openModal(title, body, [
+        {
+          label: 'Resume City',
+          className: 'px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold shadow-sm',
+          onClick: () => closeModal()
+        }
+      ]);
     }
 
-    function addXP(amt) {
-      state.xp += amt;
-      const req = state.level * 120;
-      if (state.xp >= req) {
-        state.xp -= req;
-        state.level++;
+    function checkGoals() {
+      if (state.scenarioCompleted || state.goalIndex >= GOALS.length) return;
+      const g = GOALS[state.goalIndex];
+      const prog = g.progress(state);
+      if (prog.done) {
+        state.money += g.reward;
+        addXP(g.xp);
         sfx.playMilestone();
-        toast(`⭐ City reached Level ${state.level}!`, 'amber');
+        toast(`🎯 Mission Complete: ${g.title} (+$${g.reward})`, 'emerald');
+        state.goalIndex++;
+        saveGame();
+        if (state.goalIndex >= GOALS.length) {
+          showScenarioVictoryScorecard();
+        }
+      }
+    }
+
+    function addXP(amount) {
+      state.xp += amount;
+      const threshold = state.level * 100;
+      if (state.xp >= threshold) {
+        state.xp -= threshold;
+        state.level++;
+        toast(`⭐ City Level Up! Reached Lv.${state.level}!`, 'sky');
         renderToolbar();
       }
     }
 
-    function checkGoals() {
-      if (state.goalIndex >= GOALS.length) return;
-      const g = GOALS[state.goalIndex];
-      const res = g.evaluate(state);
-      if (res.done) {
-        state.money += g.reward;
-        addXP(g.xp);
-        state.goalIndex++;
-        sfx.playMilestone();
-        toast(`🎯 Goal Completed: +$${g.reward}!`, 'emerald');
-      }
-    }
-
     // =========================================================================
-    // 6. ISOMETRIC RENDERING & ACCURATE HIT-TESTING
+    // 6. UI RENDERING, TELEMETRY, INSPECTOR & MODALS
     // =========================================================================
-    const canvas = document.getElementById('cityCanvas');
-    const ctx = canvas.getContext('2d');
-    const TILE_W = 68;
-    const TILE_H = 34;
-    const ELEV_STEP = 11;
+    function updateHUD() {
+      document.getElementById('hud-money').textContent = `$${Math.floor(state.money).toLocaleString()}`;
+      const incEl = document.getElementById('hud-income');
+      const sign = state.netIncome >= 0 ? '+' : '';
+      incEl.textContent = `${sign}$${state.netIncome.toFixed(1)}/s`;
+      incEl.className = state.netIncome >= 0 ? 'text-[10px] font-bold text-emerald-600' : 'text-[10px] font-bold text-rose-600';
 
-    const cam = { x: 0, y: 0, zoom: 1.0 };
-    let hoverTile = null;
-    let selectedGateTile = null;
-    let raindrops = [];
-    let splashParticles = [];
-    let vehicles = [];
+      document.getElementById('hud-pop').textContent = state.pop;
+      document.getElementById('hud-happy').textContent = `${state.happiness}%`;
+      document.getElementById('hud-happy-icon').textContent = state.happiness >= 75 ? '😊' : state.happiness >= 50 ? '😐' : '😟';
 
-    function resizeCanvas() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(window.innerWidth * dpr);
-      canvas.height = Math.floor(window.innerHeight * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
+      const pEl = document.getElementById('hud-power');
+      pEl.textContent = `${state.powerSupply}/${state.powerUse}`;
+      pEl.className = state.powerSupply >= state.powerUse ? 'text-xs sm:text-sm font-black text-slate-800' : 'text-xs sm:text-sm font-black text-rose-600';
 
-    function centerCamera() {
-      cam.zoom = window.innerWidth < 640 ? 0.78 : 1.0;
-      cam.x = window.innerWidth * 0.5;
-      cam.y = window.innerHeight * 0.27;
-    }
+      const wEl = document.getElementById('hud-water');
+      wEl.textContent = `${state.waterSupply}/${state.waterUse}`;
+      wEl.className = state.waterSupply >= state.waterUse ? 'text-xs sm:text-sm font-black text-slate-800' : 'text-xs sm:text-sm font-black text-rose-600';
 
-    function gridToScreen(r, c, elev = 0) {
-      const isoX = (c - r) * (TILE_W / 2);
-      const isoY = (c + r) * (TILE_H / 2) - elev * ELEV_STEP;
-      return {
-        x: cam.x + isoX * cam.zoom,
-        y: cam.y + isoY * cam.zoom
-      };
-    }
-
-    /**
-     * Exact diamond point-in-polygon hit-testing across all tiles (front-to-back order)
-     * so elevation offsets never shift click detection by a tile.
-     */
-    function screenToGrid(sx, sy) {
-      const hw = (TILE_W / 2) * cam.zoom;
-      const hh = (TILE_H / 2) * cam.zoom;
-
-      for (let sum = (GRID_SIZE - 1) * 2; sum >= 0; sum--) {
-        for (let r = GRID_SIZE - 1; r >= 0; r--) {
-          const c = sum - r;
-          if (c < 0 || c >= GRID_SIZE) continue;
-          const tile = state.grid[r][c];
-          const top = gridToScreen(r, c, tile.elev);
-          const cy = top.y + hh;
-          const dx = Math.abs(sx - top.x) / hw;
-          const dy = Math.abs(sy - cy) / hh;
-          if (dx + dy <= 1.0) {
-            return { r, c };
-          }
+      const fEl = document.getElementById('hud-flood');
+      const fCard = document.getElementById('hud-flood-card');
+      if (fEl && fCard) {
+        fEl.textContent = `${state.floodPct}%/45%`;
+        if (state.floodPct >= 30) {
+          fEl.className = 'text-xs sm:text-sm font-black text-rose-600 leading-tight';
+          fCard.className = 'bg-rose-50/95 backdrop-blur-md border border-rose-300 rounded-2xl px-2.5 py-1 shadow-sm flex items-center gap-1.5 transition';
+        } else if (state.floodPct > 0) {
+          fEl.className = 'text-xs sm:text-sm font-black text-amber-600 leading-tight';
+          fCard.className = 'bg-amber-50/95 backdrop-blur-md border border-amber-300 rounded-2xl px-2.5 py-1 shadow-sm flex items-center gap-1.5 transition';
+        } else {
+          fEl.className = 'text-xs sm:text-sm font-black text-emerald-700 leading-tight';
+          fCard.className = 'bg-white/95 backdrop-blur-md border border-white rounded-2xl px-2.5 py-1 shadow-sm flex items-center gap-1.5 transition';
         }
       }
-      return null;
+
+      document.getElementById('hud-level').textContent = `Lv.${state.level}`;
+      const xpPct = Math.min(100, Math.round((state.xp / (state.level * 100)) * 100));
+      document.getElementById('hud-xp-bar').style.width = `${xpPct}%`;
+
+      // Weather pill
+      const wCard = document.getElementById('weather-card');
+      const wIcon = document.getElementById('weather-icon');
+      const wTitle = document.getElementById('weather-title');
+      const wTimer = document.getElementById('weather-timer');
+      const tSec = Math.max(0, Math.ceil(state.weather.timer));
+
+      if (state.weather.phase === 'clear') {
+        wCard.className = 'bg-white/95 backdrop-blur-md border border-white rounded-2xl px-2.5 py-1.5 shadow-sm flex items-center gap-2 transition';
+        wIcon.textContent = '☀️';
+        wTitle.textContent = 'Clear Sky';
+        wTimer.textContent = `Next alert in ${tSec}s`;
+      } else if (state.weather.phase === 'warning') {
+        wCard.className = 'bg-amber-50/95 backdrop-blur-md border border-amber-300 rounded-2xl px-2.5 py-1.5 shadow-sm flex items-center gap-2 transition';
+        wIcon.textContent = state.weather.kind === 'typhoon' ? '🌀' : '🌧️';
+        wTitle.textContent = state.weather.kind === 'typhoon' ? 'Typhoon Watch' : 'Rainstorm Watch';
+        wTimer.textContent = `Arrives in ${tSec}s`;
+      } else {
+        wCard.className = 'bg-rose-50/95 backdrop-blur-md border border-rose-300 rounded-2xl px-2.5 py-1.5 shadow-sm flex items-center gap-2 transition';
+        wIcon.textContent = state.weather.kind === 'typhoon' ? '🌊' : '⛈️';
+        wTitle.textContent = state.weather.kind === 'typhoon' ? 'TYPHOON SURGE' : 'RAINSTORM';
+        wTimer.textContent = `${tSec}s remaining`;
+      }
+
+      // Goal banner
+      const gTitle = document.getElementById('goal-title');
+      const gProg = document.getElementById('goal-progress-text');
+      const gBar = document.getElementById('goal-bar');
+      const gReward = document.getElementById('goal-reward');
+
+      if (state.scenarioCompleted || state.goalIndex >= GOALS.length) {
+        const scName = SCENARIOS[state.scenarioId]?.name || 'Metropolis';
+        gTitle.textContent = `${scName} Complete! Flood-Free Storms: ${state.cleanStorms}`;
+        gProg.textContent = '8 / 8';
+        gBar.style.width = '100%';
+        gReward.textContent = '🏆 Master';
+      } else {
+        const g = GOALS[state.goalIndex];
+        const prog = g.progress(state);
+        gTitle.textContent = `${state.goalIndex + 1}/${GOALS.length}: ${g.title}`;
+        gProg.textContent = prog.label;
+        gBar.style.width = `${Math.round(prog.pct * 100)}%`;
+        gReward.textContent = `+$${g.reward}`;
+      }
     }
 
-    function drawDiamond(cx, topY, hw, hh) {
-      ctx.beginPath();
-      ctx.moveTo(cx, topY);
-      ctx.lineTo(cx + hw, topY + hh);
-      ctx.lineTo(cx, topY + hh * 2);
-      ctx.lineTo(cx - hw, topY + hh);
-      ctx.closePath();
-    }
+    function renderToolbar() {
+      const bar = document.getElementById('toolbar');
+      if (!bar) return;
+      bar.innerHTML = '';
+      const visibleTools = TOOLS.filter(t => t.layers.includes(state.viewLayer));
 
-    function drawIsoBlock(cx, topY, hw, hh, depth, topColor, leftColor, rightColor) {
-      // Left wall
-      ctx.fillStyle = leftColor;
-      ctx.beginPath();
-      ctx.moveTo(cx - hw, topY + hh);
-      ctx.lineTo(cx, topY + hh * 2);
-      ctx.lineTo(cx, topY + hh * 2 + depth);
-      ctx.lineTo(cx - hw, topY + hh + depth);
-      ctx.closePath();
-      ctx.fill();
+      if (!visibleTools.some(t => t.id === state.selectedTool)) {
+        state.selectedTool = visibleTools[1] ? visibleTools[1].id : visibleTools[0].id;
+      }
 
-      // Right wall
-      ctx.fillStyle = rightColor;
-      ctx.beginPath();
-      ctx.moveTo(cx + hw, topY + hh);
-      ctx.lineTo(cx, topY + hh * 2);
-      ctx.lineTo(cx, topY + hh * 2 + depth);
-      ctx.lineTo(cx + hw, topY + hh + depth);
-      ctx.closePath();
-      ctx.fill();
+      const activeDef = visibleTools.find(t => t.id === state.selectedTool);
+      const hintEl = document.getElementById('tool-hint');
+      if (hintEl && activeDef) {
+        hintEl.textContent = activeDef.hint;
+      }
 
-      // Roof / top
-      ctx.fillStyle = topColor;
-      drawDiamond(cx, topY, hw, hh);
-      ctx.fill();
+      for (const tool of visibleTools) {
+        const locked = state.level < tool.unlockLv;
+        const active = state.selectedTool === tool.id;
+        const btn = document.createElement('button');
+        btn.className = `flex-shrink-0 min-w-[74px] sm:min-w-[82px] px-2.5 py-2 rounded-2xl border-2 transition flex flex-col items-center justify-center gap-0.5 ${
+          active
+            ? 'border-sky-500 bg-sky-50 shadow-sm'
+            : locked
+              ? 'border-slate-100 bg-slate-50/80 opacity-60'
+              : 'border-slate-100 bg-white hover:border-slate-300'
+        }`;
+
+        const costLabel = tool.id === 'bulldoze'
+          ? 'Refund'
+          : locked
+            ? `Lv.${tool.unlockLv}`
+            : `$${tool.cost}`;
+        const costColor = tool.id === 'bulldoze'
+          ? 'text-rose-500'
+          : locked
+            ? 'text-slate-400'
+            : 'text-sky-600';
+
+        btn.innerHTML = `
+          <span class="text-base sm:text-lg leading-none">${tool.icon}</span>
+          <span class="text-[11px] font-extrabold text-slate-800 leading-tight mt-0.5">${tool.name}</span>
+          <span class="text-[10px] font-bold ${costColor}">${costLabel}</span>
+        `;
+
+        btn.onclick = () => {
+          sfx.init();
+          if (locked) {
+            toast(`Unlocks at City Lv.${tool.unlockLv}!`, 'amber');
+            return;
+          }
+          state.selectedTool = tool.id;
+          document.getElementById('tool-hint').textContent = tool.hint;
+          renderToolbar();
+        };
+
+        bar.appendChild(btn);
+      }
     }
 
     function updateParticlesAndCars(dt) {
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+
+      // Drifting clouds
+      for (const cl of clouds) {
+        cl.x += cl.speed * dt;
+        if (cl.x - cl.r * 2 > W) {
+          cl.x = -cl.r * 2.5;
+        }
+      }
+
+      // Active storm raindrops
       if (state.weather.phase === 'active') {
         const spawnCount = state.weather.kind === 'typhoon' ? 8 : 5;
         for (let i = 0; i < spawnCount; i++) {
           raindrops.push({
-            x: Math.random() * window.innerWidth,
+            x: Math.random() * (W + 120),
             y: -20,
-            vx: state.weather.kind === 'typhoon' ? -130 : -45,
+            vx: state.weather.kind === 'typhoon' ? -150 : -55,
             vy: 560 + Math.random() * 140
           });
         }
       }
-
       for (let i = raindrops.length - 1; i >= 0; i--) {
         const d = raindrops[i];
         d.x += d.vx * dt;
         d.y += d.vy * dt;
-        if (d.y > window.innerHeight) raindrops.splice(i, 1);
+        if (d.y > H) raindrops.splice(i, 1);
       }
 
-      for (let i = splashParticles.length - 1; i >= 0; i--) {
-        const p = splashParticles[i];
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.vy += 120 * dt;
-        p.life -= dt;
-        if (p.life <= 0) splashParticles.splice(i, 1);
-      }
-
-      // Lightweight road traffic animation
+      // Moving vehicles driving from tile to connected road tile
       const roadTiles = [];
       for (let r = 0; r < GRID_SIZE; r++) {
-        for (let c = 0; c < SEA_COL; c++) {
-          if (state.grid[r][c].surface === 'road') roadTiles.push({ r, c });
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (isLandTile(state.grid[r][c]) && state.grid[r][c].surface === 'road') roadTiles.push({ r, c });
         }
       }
-      if (roadTiles.length >= 2 && vehicles.length < Math.min(6, Math.floor(roadTiles.length / 2))) {
-        const pick = roadTiles[Math.floor(Math.random() * roadTiles.length)];
-        vehicles.push({ r: pick.r, c: pick.c, t: 0, color: ['#fbbf24', '#38bdf8', '#f87171', '#a78bfa'][vehicles.length % 4] });
-      } else if (roadTiles.length < 2) {
-        vehicles = [];
+      const targetCars = Math.min(8, Math.floor(roadTiles.length / 2));
+      while (vehicles.length < targetCars && roadTiles.length >= 2) {
+        const start = roadTiles[Math.floor(Math.random() * roadTiles.length)];
+        const colors = ['#f43f5e', '#38bdf8', '#facc15', '#a855f7', '#fb923c'];
+        vehicles.push({
+          r: start.r,
+          c: start.c,
+          nr: start.r,
+          nc: start.c,
+          t: 1,
+          speed: 1.4 + Math.random() * 0.6,
+          color: colors[vehicles.length % colors.length]
+        });
       }
-      for (const v of vehicles) {
-        v.t += dt * 1.4;
+      if (vehicles.length > targetCars) {
+        vehicles.length = Math.max(0, targetCars);
+      }
+
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (let i = vehicles.length - 1; i >= 0; i--) {
+        const v = vehicles[i];
+        if (!isLandTile(state.grid[v.r]?.[v.c]) || state.grid[v.r][v.c].surface !== 'road') {
+          vehicles.splice(i, 1);
+          continue;
+        }
+        v.t += v.speed * dt;
         if (v.t >= 1) {
+          v.r = v.nr;
+          v.c = v.nc;
           v.t = 0;
-          const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-          const valid = dirs
-            .map(([dr, dc]) => ({ r: v.r + dr, c: v.c + dc }))
-            .filter(p => p.r >= 0 && p.r < GRID_SIZE && p.c >= 0 && p.c < SEA_COL && state.grid[p.r][p.c].surface === 'road');
-          if (valid.length > 0) {
-            const nxt = valid[Math.floor(Math.random() * valid.length)];
-            v.r = nxt.r;
-            v.c = nxt.c;
-          } else if (roadTiles.length > 0) {
-            const rst = roadTiles[0];
-            v.r = rst.r;
-            v.c = rst.c;
+          const neighbors = [];
+          for (const [dr, dc] of dirs) {
+            const nr = v.r + dr, nc = v.c + dc;
+            if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE && isLandTile(state.grid[nr][nc]) && state.grid[nr][nc].surface === 'road') {
+              neighbors.push({ r: nr, c: nc });
+            }
+          }
+          if (neighbors.length === 0) {
+            v.nr = v.r;
+            v.nc = v.c;
+          } else {
+            const pick = neighbors[Math.floor(Math.random() * neighbors.length)];
+            v.nr = pick.r;
+            v.nc = pick.c;
           }
         }
+      }
+
+      // Strolling pedestrians around roads, parks, homes, and shops (pausing during active storms)
+      const walkTiles = [];
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (!isLandTile(state.grid[r][c])) continue;
+          const s = state.grid[r][c].surface;
+          if (s === 'road' || s === 'park' || s === 'home' || s === 'shop' || s === 'apartment') {
+            walkTiles.push({ r, c });
+          }
+        }
+      }
+      const maxPeds = state.weather.phase === 'active' ? 0 : Math.min(14, Math.floor(state.pop / 8));
+      while (pedestrians.length < maxPeds && walkTiles.length > 0) {
+        const start = walkTiles[Math.floor(Math.random() * walkTiles.length)];
+        const colors = ['#1e293b', '#be185d', '#0369a1', '#047857', '#7c2d12'];
+        pedestrians.push({
+          r: start.r,
+          c: start.c,
+          nr: start.r,
+          nc: start.c,
+          ox: (Math.random() - 0.5) * 10,
+          oy: (Math.random() - 0.5) * 5,
+          t: 1,
+          speed: 0.7 + Math.random() * 0.4,
+          color: colors[pedestrians.length % colors.length]
+        });
+      }
+      if (pedestrians.length > maxPeds) {
+        pedestrians.length = Math.max(0, maxPeds);
+      }
+
+      for (let i = pedestrians.length - 1; i >= 0; i--) {
+        const p = pedestrians[i];
+        p.t += p.speed * dt;
+        if (p.t >= 1) {
+          p.r = p.nr;
+          p.c = p.nc;
+          p.t = 0;
+          const validNext = [];
+          for (const [dr, dc] of dirs) {
+            const nr = p.r + dr, nc = p.c + dc;
+            if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE && isLandTile(state.grid[nr][nc])) {
+              const ns = state.grid[nr][nc].surface;
+              if (ns === 'road' || ns === 'park' || ns === 'home' || ns === 'shop' || ns === 'apartment') {
+                validNext.push({ r: nr, c: nc });
+              }
+            }
+          }
+          if (validNext.length === 0) {
+            p.nr = p.r;
+            p.nc = p.c;
+          } else {
+            const pick = validNext[Math.floor(Math.random() * validNext.length)];
+            p.nr = pick.r;
+            p.nc = pick.c;
+          }
+        }
+      }
+
+      // Sea outfall splash particles
+      for (let i = splashParticles.length - 1; i >= 0; i--) {
+        const sp = splashParticles[i];
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.vy += 90 * dt;
+        sp.life -= dt;
+        if (sp.life <= 0) splashParticles.splice(i, 1);
       }
     }
 
     function render(now) {
-      // Strictly reset transform and alpha at the start of every frame to prevent invisible layer bugs
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'source-over';
 
       const W = window.innerWidth;
       const H = window.innerHeight;
+      const isStorm = state.weather.phase === 'active';
+      const isWarning = state.weather.phase === 'warning';
 
-      // Sky gradient
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
-      if (state.weather.phase === 'active') {
-        skyGrad.addColorStop(0, '#09111e');
-        skyGrad.addColorStop(1, '#16243a');
-      } else if (state.weather.phase === 'warning') {
-        skyGrad.addColorStop(0, '#10192d');
-        skyGrad.addColorStop(1, '#1e2c44');
+      // Cozy daylight sky gradient (shifts to moody slate during active storms)
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      if (isStorm) {
+        sky.addColorStop(0, '#334155');
+        sky.addColorStop(1, '#64748b');
+      } else if (isWarning) {
+        sky.addColorStop(0, '#38bdf8');
+        sky.addColorStop(1, '#bae6fd');
       } else {
-        skyGrad.addColorStop(0, '#0c1629');
-        skyGrad.addColorStop(1, '#172842');
+        sky.addColorStop(0, '#5bc0f8');
+        sky.addColorStop(1, '#a5f3fc');
       }
-      ctx.fillStyle = skyGrad;
+      ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, H);
+
+      // Soft drifting clouds
+      ctx.fillStyle = isStorm ? 'rgba(203, 213, 225, 0.22)' : 'rgba(255, 255, 255, 0.55)';
+      for (const cl of clouds) {
+        ctx.beginPath();
+        ctx.arc(cl.x, cl.y, cl.r, 0, Math.PI * 2);
+        ctx.arc(cl.x + cl.r * 0.85, cl.y - cl.r * 0.15, cl.r * 0.78, 0, Math.PI * 2);
+        ctx.arc(cl.x + cl.r * 1.65, cl.y + cl.r * 0.05, cl.r * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       const hw = (TILE_W / 2) * cam.zoom;
       const hh = (TILE_H / 2) * cam.zoom;
-      const connectedAll = computeSeaConnectivity(state.grid, false);
-      const connectedOpen = computeSeaConnectivity(state.grid, true);
+      const riskConn = state.viewLayer === 'risk' ? computeSeaConnectivity(state.grid, false) : null;
 
-      // Render tiles back-to-front (painter's algorithm)
       for (let sum = 0; sum <= (GRID_SIZE - 1) * 2; sum++) {
         for (let r = 0; r < GRID_SIZE; r++) {
           const c = sum - r;
           if (c < 0 || c >= GRID_SIZE) continue;
           const tile = state.grid[r][c];
           const pos = gridToScreen(r, c, tile.elev);
-          const depth = (8 + tile.elev * ELEV_STEP) * cam.zoom;
+          const depth = (10 + tile.elev * ELEV_STEP) * cam.zoom;
 
           if (tile.isSea) {
-            const tideOffset = state.weather.phase === 'active' && state.weather.kind === 'typhoon'
-              ? Math.sin(now * 0.006 + r) * 3.5 * cam.zoom
-              : Math.sin(now * 0.003 + r) * 1.5 * cam.zoom;
-            drawIsoBlock(pos.x, pos.y - tideOffset, hw, hh, 10 * cam.zoom, '#0284c7', '#0369a1', '#075985');
+            const surge = isStorm && state.weather.kind === 'typhoon'
+              ? Math.sin(now * 0.008 + r + c) * 4.5 * cam.zoom
+              : Math.sin(now * 0.003 + r + c) * 1.8 * cam.zoom;
+            drawIsoBlock(pos.x, pos.y - surge, hw, hh, 11 * cam.zoom, '#38bdf8', '#0284c7', '#0369a1');
 
-            // Wave shimmer
-            ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
-            ctx.lineWidth = 1.3;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+            ctx.lineWidth = 1.4;
             ctx.beginPath();
-            ctx.moveTo(pos.x - hw * 0.35, pos.y + hh - tideOffset);
-            ctx.lineTo(pos.x + hw * 0.35, pos.y + hh - tideOffset);
+            ctx.moveTo(pos.x - hw * 0.35, pos.y + hh - surge);
+            ctx.lineTo(pos.x + hw * 0.35, pos.y + hh - surge);
             ctx.stroke();
 
-            if (r === 4) {
-              ctx.fillStyle = '#e0f2fe';
+            if (r === 4 && c === SEA_COL) {
+              ctx.fillStyle = '#ffffff';
               ctx.font = `800 ${Math.max(10, Math.round(11 * cam.zoom))}px Inter, sans-serif`;
               ctx.textAlign = 'center';
-              ctx.fillText('🌊 SEA', pos.x, pos.y + hh + 4 - tideOffset);
+              ctx.fillText('🌊 SEA', pos.x, pos.y + hh + 4 - surge);
             }
             continue;
           }
 
-          // Terrain palette by elevation & active view mode
-          let topCol = tile.elev === 2 ? '#4ade80' : tile.elev === 1 ? '#22c55e' : '#16a34a';
-          let leftCol = tile.elev === 2 ? '#16a34a' : '#15803d';
-          let rightCol = tile.elev === 2 ? '#15803d' : '#166534';
+          // Checkerboard pastel mint/emerald grass palette (or warm beach sand on Coastal Bay shoreline)
+          const checker = (r + c) % 2 === 0;
+          let topCol = tile.isSand
+            ? (checker ? '#fde68a' : '#fcd34d')
+            : tile.elev === 2
+              ? (checker ? '#86efac' : '#6ee7b7')
+              : tile.elev === 1
+                ? (checker ? '#6ee7b7' : '#34d399')
+                : (checker ? '#4ade80' : '#22c55e');
+          let leftCol = tile.isSand ? '#f59e0b' : '#16a34a';
+          let rightCol = tile.isSand ? '#d97706' : '#15803d';
 
           if (state.viewLayer === 'underground') {
-            topCol = '#1e293b';
+            topCol = checker ? '#334155' : '#1e293b';
             leftCol = '#0f172a';
-            rightCol = '#090d16';
+            rightCol = '#020617';
           } else if (state.viewLayer === 'risk') {
-            const risk = getTileFloodRisk(state.grid, connectedOpen, r, c);
+            const risk = getTileFloodRisk(state.grid, riskConn, r, c);
             if (risk === 'high') {
-              topCol = '#f43f5e';
-              leftCol = '#be123c';
-              rightCol = '#9f1239';
+              topCol = '#fb7185'; leftCol = '#e11d48'; rightCol = '#be123c';
             } else if (risk === 'moderate') {
-              topCol = '#f59e0b';
-              leftCol = '#b45309';
-              rightCol = '#92400e';
+              topCol = '#fbbf24'; leftCol = '#d97706'; rightCol = '#b45309';
             } else {
-              topCol = '#10b981';
-              leftCol = '#047857';
-              rightCol = '#065f46';
+              topCol = '#34d399'; leftCol = '#059669'; rightCol = '#047857';
             }
           }
 
           drawIsoBlock(pos.x, pos.y, hw, hh, depth, topCol, leftCol, rightCol);
 
-          // Grid outline
-          ctx.strokeStyle = state.viewLayer === 'underground' ? 'rgba(56, 189, 248, 0.25)' : 'rgba(15, 23, 42, 0.26)';
+          // Warm golden-sand rim highlight along front edges
+          if (state.viewLayer === 'surface' && (r === GRID_SIZE - 1 || c === GRID_SIZE - 1 || !isLandTile(state.grid[r + 1]?.[c]) || !isLandTile(state.grid[r]?.[c + 1]))) {
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 2 * cam.zoom;
+            ctx.beginPath();
+            if (r === GRID_SIZE - 1 || !isLandTile(state.grid[r + 1]?.[c])) {
+              ctx.moveTo(pos.x - hw, pos.y + hh);
+              ctx.lineTo(pos.x, pos.y + hh * 2);
+            }
+            if (c === GRID_SIZE - 1 || !isLandTile(state.grid[r]?.[c + 1])) {
+              ctx.moveTo(pos.x + hw, pos.y + hh);
+              ctx.lineTo(pos.x, pos.y + hh * 2);
+            }
+            ctx.stroke();
+          }
+
+          ctx.strokeStyle = state.viewLayer === 'underground' ? 'rgba(56, 189, 248, 0.28)' : 'rgba(255, 255, 255, 0.25)';
           ctx.lineWidth = 1;
           drawDiamond(pos.x, pos.y, hw, hh);
           ctx.stroke();
 
-          // Underground Drain pipes (shown prominently in Underground view, subtly on Surface/Risk)
-          if (tile.hasDrain || tile.hasGate) {
-            const isConn = connectedAll[r][c];
-            const isDischarging = connectedOpen[r][c];
-            ctx.save();
-            ctx.strokeStyle = isDischarging ? '#38bdf8' : isConn ? '#fbbf24' : '#94a3b8';
-            ctx.lineWidth = (state.viewLayer === 'underground' ? 5 : 2.5) * cam.zoom;
-            ctx.lineCap = 'round';
+          // Decorative trees on empty land tiles
+          if (!tile.surface && !tile.hasGate && !tile.hasTank && !tile.hasPump && state.viewLayer === 'surface') {
+            const deco = decoTrees.find(d => d.r === r && d.c === c);
+            if (deco) {
+              drawDecoTree(pos.x, pos.y + hh, cam.zoom, deco.pink, deco.isPalm);
+            }
+          }
 
+          // Underground drain network
+          if (tile.hasDrain || tile.hasGate || tile.hasTank || tile.hasPump) {
+            ctx.save();
+            const isDischarging = !tile.hasGate || !tile.gateClosed;
+            ctx.strokeStyle = tile.hasGate && tile.gateClosed ? '#fbbf24' : '#38bdf8';
+            ctx.lineWidth = (state.viewLayer === 'underground' ? 5.5 : 2.5) * cam.zoom;
+            ctx.lineCap = 'round';
             const center = { x: pos.x, y: pos.y + hh };
             const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
             for (const [dr, dc] of dirs) {
               const nr = r + dr, nc = c + dc;
               if (nr >= 0 && nr < GRID_SIZE && nc >= 0 && nc < GRID_SIZE) {
                 const nb = state.grid[nr][nc];
-                if (nb.hasDrain || nb.hasGate || (nb.isSea && c === SEA_COL - 1)) {
+                if (nb.hasDrain || nb.hasGate || nb.hasTank || nb.hasPump || nb.isSea) {
                   const nbPos = gridToScreen(nr, nc, nb.elev);
                   ctx.beginPath();
                   ctx.moveTo(center.x, center.y);
@@ -1203,16 +2204,14 @@
                 }
               }
             }
-
-            // Pipe node
-            ctx.fillStyle = isDischarging ? '#0ea5e9' : '#475569';
+            ctx.fillStyle = '#0ea5e9';
             ctx.beginPath();
             ctx.arc(center.x, center.y, (state.viewLayer === 'underground' ? 4.5 : 2.5) * cam.zoom, 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
 
-            // Discharge splash at sea edge when active and OPEN
-            if (c === SEA_COL - 1 && isDischarging && tile.water > 2 && Math.random() < 0.25) {
+            // Discharge splash at sea edge when active and OPEN or pumped
+            if (isTileAdjacentToSea(state.grid, r, c) && (isDischarging || tile.hasPump) && (tile.water > 2 || tile.hasPump) && Math.random() < 0.25) {
               splashParticles.push({
                 x: pos.x + hw * 0.55,
                 y: pos.y + hh * 1.3,
@@ -1223,91 +2222,186 @@
             }
           }
 
-          // Surface water overlay
-          if (tile.water > 3 && state.viewLayer !== 'underground') {
-            const alpha = Math.min(0.75, 0.2 + (tile.water / 100) * 0.55);
-            ctx.fillStyle = `rgba(14, 165, 233, ${alpha})`;
+          // Water accumulation overlay
+          if (tile.water > 2 && state.viewLayer !== 'underground') {
+            const alpha = Math.min(0.78, 0.2 + (tile.water / 55) * 0.55);
+            ctx.fillStyle = tile.flooded ? `rgba(225, 29, 72, ${alpha * 0.75})` : `rgba(14, 165, 233, ${alpha})`;
             drawDiamond(pos.x, pos.y, hw * 0.96, hh * 0.96);
             ctx.fill();
           }
 
-          // Surface roads & buildings (semi-transparent in Underground mode so pipes stay readable)
+          // Edge-spaced Flood Barriers
+          drawTileEdgeBarriers(pos.x, pos.y, hw, hh, tile);
+
+          // Storage Tanks & Pumping Stations
+          if (tile.hasTank) {
+            drawStorageTank(pos.x, pos.y, hw, hh, tile, cam.zoom);
+          }
+          if (tile.hasPump) {
+            drawPumpingStation(pos.x, pos.y, hw, hh, tile, cam.zoom, now);
+          }
+
+          // Surface buildings
           if (tile.surface) {
             ctx.save();
             if (state.viewLayer === 'underground') ctx.globalAlpha = 0.28;
-            drawSurfaceStructure(pos.x, pos.y, hw, hh, tile);
+            drawSurfaceStructure(pos.x, pos.y, hw, hh, tile, cam.zoom);
             ctx.restore();
           }
 
-          // Floodgate structure & status badge
+          // Coastal Penstock gate
           if (tile.hasGate) {
-            drawFloodgate(pos.x, pos.y, hw, hh, tile);
+            drawPenstock(pos.x, pos.y, hw, hh, tile, cam.zoom);
           }
 
-          // Hover highlight
+          // Hover cursor highlight
           if (hoverTile && hoverTile.r === r && hoverTile.c === c) {
             ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 2.2;
-            drawDiamond(pos.x, pos.y, hw, hh);
+            ctx.lineWidth = 2.4;
+            drawDiamond(pos.x, pos.y, hw * 0.98, hh * 0.98);
             ctx.stroke();
+
+            if (state.selectedTool === 'barrier' && hoverEdge) {
+              const [ep1, ep2] = getTileEdgeVertices(pos.x, pos.y, hw, hh, hoverEdge);
+              ctx.strokeStyle = '#facc15';
+              ctx.lineWidth = 5 * cam.zoom;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(ep1.x, ep1.y);
+              ctx.lineTo(ep2.x, ep2.y);
+              ctx.stroke();
+            }
           }
         }
       }
 
-      // Render cars on roads (in Surface / Risk views)
-      if (state.viewLayer !== 'underground') {
-        for (const v of vehicles) {
-          const tile = state.grid[v.r][v.c];
-          if (!tile || tile.surface !== 'road') continue;
-          const p = gridToScreen(v.r, v.c, tile.elev);
-          ctx.fillStyle = v.color;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y + hh, 3.2 * cam.zoom, 0, Math.PI * 2);
-          ctx.fill();
-        }
+      // Draw moving vehicles
+      for (const v of vehicles) {
+        const curPos = gridToScreen(v.r, v.c, state.grid[v.r][v.c].elev);
+        const nxtPos = gridToScreen(v.nr, v.nc, state.grid[v.nr][v.nc].elev);
+        const vx = curPos.x + (nxtPos.x - curPos.x) * v.t;
+        const vy = curPos.y + hh + (nxtPos.y - curPos.y) * v.t;
+        drawIsoBlock(vx, vy - 5 * cam.zoom, 6.5 * cam.zoom, 3.2 * cam.zoom, 4 * cam.zoom, v.color, '#334155', '#1e293b');
       }
 
-      // Splash & Rain particles
-      ctx.fillStyle = '#bae6fd';
-      for (const p of splashParticles) {
+      // Draw strolling pedestrians
+      for (const p of pedestrians) {
+        const curPos = gridToScreen(p.r, p.c, state.grid[p.r][p.c].elev);
+        const nxtPos = gridToScreen(p.nr, p.nc, state.grid[p.nr][p.nc].elev);
+        const px = curPos.x + p.ox * cam.zoom + (nxtPos.x - curPos.x) * p.t;
+        const py = curPos.y + hh + p.oy * cam.zoom + (nxtPos.y - curPos.y) * p.t;
+        ctx.fillStyle = p.color;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 2 * cam.zoom, 0, Math.PI * 2);
+        ctx.arc(px, py - 3 * cam.zoom, 2.3 * cam.zoom, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      if (raindrops.length > 0) {
-        ctx.strokeStyle = 'rgba(186, 230, 253, 0.42)';
-        ctx.lineWidth = 1.2;
+      // Draw sea outfall splash particles
+      ctx.fillStyle = '#bae6fd';
+      for (const sp of splashParticles) {
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, 2.2 * cam.zoom, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Draw active rain streaks
+      if (isStorm) {
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.55)';
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
         for (const d of raindrops) {
           ctx.moveTo(d.x, d.y);
-          ctx.lineTo(d.x - 4, d.y + 13);
+          ctx.lineTo(d.x - 4, d.y + 14);
         }
         ctx.stroke();
       }
     }
 
-    function drawSurfaceStructure(cx, topY, hw, hh, tile) {
+    function drawTileEdgeBarriers(cx, topY, hw, hh, tile) {
       const z = cam.zoom;
-      const s = tile.surface;
+      const dirs = ['N', 'E', 'S', 'W'];
+      for (const dir of dirs) {
+        if (!tile.edges[dir]) continue;
+        // Avoid double-drawing shared interior land edges: draw N and W always, plus S/E on outer/sea borders
+        if (dir === 'S' && isLandTile(state.grid[tile.r + 1]?.[tile.c])) continue;
+        if (dir === 'E' && isLandTile(state.grid[tile.r]?.[tile.c + 1])) continue;
 
+        const [p1, p2] = getTileEdgeVertices(cx, topY, hw, hh, dir);
+        const wallH = 6.5 * z;
+
+        // Draw sandbag / demountable flood barrier wall segment along the border
+        ctx.fillStyle = '#d97706';
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.lineTo(p2.x, p2.y - wallH);
+        ctx.lineTo(p1.x, p1.y - wallH);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = Math.max(1.2, 2.2 * z);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y - wallH);
+        ctx.lineTo(p2.x, p2.y - wallH);
+        ctx.stroke();
+      }
+    }
+
+    function drawDecoTree(cx, cy, z, isPink, isPalm = false) {
+      if (isPalm) {
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 2.2 * z;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.quadraticCurveTo(cx + 2 * z, cy - 5 * z, cx + 1 * z, cy - 10 * z);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#15803d';
+        ctx.lineWidth = 1.8 * z;
+        for (const [dx, dy] of [[-6, -7], [7, -7], [-5, -12], [6, -12]]) {
+          ctx.beginPath();
+          ctx.moveTo(cx + 1 * z, cy - 10 * z);
+          ctx.quadraticCurveTo(cx + dx * 0.6 * z, cy - 13 * z, cx + dx * z, cy + dy * z);
+          ctx.stroke();
+        }
+        return;
+      }
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(cx - 1.5 * z, cy - 6 * z, 3 * z, 6 * z);
+      ctx.fillStyle = isPink ? '#f472b6' : '#16a34a';
+      ctx.beginPath();
+      ctx.arc(cx, cy - 9 * z, 5.5 * z, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = isPink ? '#fbcfe8' : '#4ade80';
+      ctx.beginPath();
+      ctx.arc(cx - 1.8 * z, cy - 10.5 * z, 2.8 * z, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawSurfaceStructure(cx, topY, hw, hh, tile, z) {
+      const s = tile.surface;
       if (s === 'road') {
         ctx.fillStyle = '#334155';
-        drawDiamond(cx, topY, hw * 0.88, hh * 0.88);
+        drawDiamond(cx, topY, hw * 0.9, hh * 0.9);
         ctx.fill();
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 1;
-        drawDiamond(cx, topY, hw * 0.88, hh * 0.88);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.setLineDash([3 * z, 3 * z]);
+        ctx.lineWidth = Math.max(1, 1.3 * z);
+        ctx.beginPath();
+        ctx.moveTo(cx - hw * 0.42, topY + hh * 0.58);
+        ctx.lineTo(cx + hw * 0.42, topY + hh * 1.42);
+        ctx.moveTo(cx + hw * 0.42, topY + hh * 0.58);
+        ctx.lineTo(cx - hw * 0.42, topY + hh * 1.42);
         ctx.stroke();
+        ctx.setLineDash([]);
         return;
       }
 
       if (s === 'park') {
-        ctx.fillStyle = '#15803d';
-        ctx.beginPath();
-        ctx.arc(cx - 5 * z, topY + hh - 3 * z, 6 * z, 0, Math.PI * 2);
-        ctx.arc(cx + 6 * z, topY + hh - 2 * z, 5 * z, 0, Math.PI * 2);
-        ctx.fill();
+        drawDecoTree(cx - 5 * z, topY + hh + 1 * z, z, false);
+        drawDecoTree(cx + 5 * z, topY + hh + 2 * z, z * 0.9, true);
         return;
       }
 
@@ -1315,358 +2409,250 @@
       const bhh = hh * 0.56;
 
       if (s === 'home') {
-        drawIsoBlock(cx, topY - 8 * z, bhw, bhh, 12 * z, '#fb923c', '#f8fafc', '#cbd5e1');
+        drawIsoBlock(cx, topY - 8 * z, bhw, bhh, 12 * z, '#fb7185', '#fff1f2', '#fecdd3');
       } else if (s === 'shop') {
-        drawIsoBlock(cx, topY - 10 * z, bhw * 1.05, bhh * 1.05, 14 * z, '#38bdf8', '#e2e8f0', '#94a3b8');
+        drawIsoBlock(cx, topY - 10 * z, bhw * 1.05, bhh * 1.05, 14 * z, '#38bdf8', '#f0f9ff', '#bae6fd');
       } else if (s === 'power') {
         drawIsoBlock(cx, topY - 14 * z, bhw * 1.1, bhh * 1.1, 18 * z, '#facc15', '#475569', '#334155');
       } else if (s === 'water') {
-        drawIsoBlock(cx, topY - 15 * z, bhw * 0.9, bhh * 0.9, 19 * z, '#0ea5e9', '#bae6fd', '#7dd3fc');
+        drawIsoBlock(cx, topY - 15 * z, bhw * 0.9, bhh * 0.9, 19 * z, '#0ea5e9', '#e0f2fe', '#7dd3fc');
       } else if (s === 'apartment') {
-        drawIsoBlock(cx, topY - 22 * z, bhw * 1.05, bhh * 1.05, 26 * z, '#cbd5e1', '#64748b', '#475569');
+        drawIsoBlock(cx, topY - 22 * z, bhw * 1.05, bhh * 1.05, 26 * z, '#c084fc', '#f8fafc', '#cbd5e1');
       }
 
-      // Flooded / Damaged status badge
-      if (tile.flooded || tile.damaged) {
-        ctx.fillStyle = tile.flooded ? '#ef4444' : '#f59e0b';
-        ctx.font = `800 ${Math.max(9, Math.round(10 * z))}px Inter, sans-serif`;
+      if (tile.flooded) {
+        ctx.fillStyle = '#e11d48';
+        ctx.font = `900 ${Math.max(9, Math.round(10 * z))}px Inter, sans-serif`;
         ctx.textAlign = 'center';
-        ctx.fillText(tile.flooded ? '🌊 FLOODED' : '🔧 REPAIR $60', cx, topY - 26 * z);
+        ctx.fillText('⚠️ FLOOD', cx, topY - 26 * z);
       }
     }
 
-    function drawFloodgate(cx, topY, hw, hh, tile) {
-      const z = cam.zoom;
-      const closed = tile.gateClosed;
-      const topCol = closed ? '#f87171' : '#34d399';
-      const leftCol = closed ? '#dc2626' : '#059669';
-      const rightCol = closed ? '#991b1b' : '#047857';
+    function drawStorageTank(cx, topY, hw, hh, tile, z) {
+      const fillPct = Math.min(1, tile.tankStored / 120);
+      drawIsoBlock(cx, topY - 5 * z, hw * 0.62, hh * 0.62, 10 * z, '#0284c7', '#1e293b', '#0f172a');
+      ctx.fillStyle = '#bae6fd';
+      ctx.font = `800 ${Math.max(8, Math.round(8.5 * z))}px Inter, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(`🛢️ ${Math.round(fillPct * 100)}%`, cx, topY - 9 * z);
+    }
 
-      drawIsoBlock(cx, topY - 4 * z, hw * 0.58, hh * 0.58, 9 * z, topCol, leftCol, rightCol);
+    function drawPumpingStation(cx, topY, hw, hh, tile, z, now) {
+      const pulse = Math.sin(now * 0.01) * 1.5 * z;
+      drawIsoBlock(cx, topY - 7 * z, hw * 0.64, hh * 0.64, 12 * z, '#6366f1', '#312e81', '#1e1b4b');
+      ctx.fillStyle = '#e0e7ff';
+      ctx.font = `800 ${Math.max(8, Math.round(8.5 * z))}px Inter, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('⚙️ PUMP', cx, topY - 12 * z - pulse * 0.3);
+    }
+
+    function drawPenstock(cx, topY, hw, hh, tile, z) {
+      const closed = tile.gateClosed;
+      const topCol = closed ? '#f43f5e' : '#10b981';
+      const leftCol = closed ? '#be123c' : '#047857';
+      const rightCol = closed ? '#9f1239' : '#065f46';
+      drawIsoBlock(cx, topY - 4 * z, hw * 0.56, hh * 0.56, 9 * z, topCol, leftCol, rightCol);
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = `800 ${Math.max(8, Math.round(9.5 * z))}px Inter, sans-serif`;
+      ctx.font = `800 ${Math.max(8, Math.round(9 * z))}px Inter, sans-serif`;
       ctx.textAlign = 'center';
-      ctx.fillText(closed ? 'CLOSED 🛡' : 'OPEN ⇄', cx, topY - 9 * z);
+      ctx.fillText(closed ? 'CLOSED' : 'OPEN', cx, topY - 9 * z);
     }
 
     // =========================================================================
-    // 7. UI CONTROLS, SINGLE TOAST, TELEMETRY & INTERACTION
+    // 7. INPUT HANDLING: HIT-TESTING, PLACEMENT, INSPECTOR & MODALS
     // =========================================================================
-    let toastTimeout = null;
-    function toast(msg, tone = 'slate') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      if (toastTimeout) clearTimeout(toastTimeout);
-
-      const colors = {
-        rose: 'bg-rose-950/95 border-rose-500 text-rose-100',
-        amber: 'bg-amber-950/95 border-amber-400 text-amber-100',
-        sky: 'bg-sky-950/95 border-sky-400 text-sky-100',
-        emerald: 'bg-emerald-950/95 border-emerald-400 text-emerald-100',
-        slate: 'bg-slate-900/95 border-slate-500 text-slate-100'
-      };
-
-      container.innerHTML = `
-        <div class="pointer-events-auto px-3.5 py-2 rounded-xl border ${colors[tone] || colors.slate} shadow-2xl text-xs font-bold text-center">
-          ${msg}
-        </div>
-      `;
-      toastTimeout = setTimeout(() => {
-        container.innerHTML = '';
-      }, 2800);
-    }
-
-    function updateTelemetry(rc) {
-      const el = document.getElementById('telemetry-text');
-      if (!el) return;
-      if (!rc) {
-        el.textContent = 'Hover or tap any 10×10 tile (SEA is on col 9). High ridges shed water; low coastal tiles face high tide.';
-        return;
-      }
-      const t = state.grid[rc.r][rc.c];
-      if (t.isSea) {
-        el.textContent = `(${rc.r}, ${rc.c}) — Designated SEA Outfall (Column 9). Connect Storm Drains to Column 8 to discharge water.`;
-        return;
-      }
-      const elevLabel = t.elev === 2 ? 'High Ridge (Safe)' : t.elev === 1 ? 'Mid Ground' : 'Low Coastal Basin';
-      const conn = computeSeaConnectivity(state.grid, true);
-      const drained = isTileDrainedToSea(state.grid, conn, rc.r, rc.c) ? 'Drained → SEA' : 'No Open SEA Outfall';
-      const risk = getTileFloodRisk(state.grid, conn, rc.r, rc.c).toUpperCase();
-      const surf = t.surface ? t.surface.toUpperCase() : 'Empty';
-      const gateStr = t.hasGate ? ` · Floodgate [${t.gateClosed ? 'CLOSED' : 'OPEN'}]` : '';
-      el.textContent = `(${rc.r}, ${rc.c}) · ${elevLabel} · ${surf}${gateStr} · ${drained} · Risk: ${risk}`;
-    }
-
-    function openGateInspector(tile) {
-      selectedGateTile = tile;
-      const card = document.getElementById('inspector-card');
-      const title = document.getElementById('insp-title');
-      const desc = document.getElementById('insp-desc');
-      const btn = document.getElementById('insp-action');
-
-      title.textContent = `🚧 Floodgate (${tile.r}, ${tile.c}) — ${tile.gateClosed ? 'CLOSED [Blocks High Tide]' : 'OPEN [Drains to SEA]'}`;
-      desc.textContent = tile.gateClosed
-        ? 'Currently blocking Typhoon sea surge. Click to OPEN when draining inland rain.'
-        : 'Currently discharging inland drain water to SEA. Click to CLOSE before Typhoon High Tide.';
-      btn.textContent = tile.gateClosed ? 'Open Gate' : 'Close Gate';
-      btn.className = tile.gateClosed
-        ? 'px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition shrink-0'
-        : 'px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold transition shrink-0';
-
-      btn.onclick = () => {
-        tile.gateClosed = !tile.gateClosed;
-        sfx.playGate(tile.gateClosed);
-        openGateInspector(tile);
-        updateTelemetry({ r: tile.r, c: tile.c });
-      };
-      card.classList.remove('hidden');
-    }
-
-    function openRepairInspector(tile) {
-      selectedGateTile = null;
-      const card = document.getElementById('inspector-card');
-      document.getElementById('insp-title').textContent = `🔧 Damaged ${tile.surface.toUpperCase()} (${tile.r}, ${tile.c})`;
-      document.getElementById('insp-desc').textContent = 'Severe storm flooding paused operations. Repair for $60 to restore income.';
-      const btn = document.getElementById('insp-action');
-      btn.textContent = 'Repair ($60)';
-      btn.className = 'px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold transition shrink-0';
-      btn.onclick = () => {
-        if (state.money < 60) {
-          toast('Need $60 to repair building!', 'rose');
-          return;
-        }
-        state.money -= 60;
-        tile.damaged = false;
-        sfx.playBuild();
-        closeInspector();
-        recalcStats();
-        updateHUD();
-        toast('Building repaired!', 'emerald');
-      };
-      card.classList.remove('hidden');
-    }
-
-    function closeInspector() {
-      selectedGateTile = null;
-      const card = document.getElementById('inspector-card');
-      if (card) card.classList.add('hidden');
-    }
-
-    document.getElementById('insp-close').onclick = closeInspector;
-
-    function setViewMode(mode) {
-      state.viewLayer = mode;
-      const btns = {
-        surface: document.getElementById('view-surface'),
-        underground: document.getElementById('view-underground'),
-        risk: document.getElementById('view-risk')
-      };
-      Object.entries(btns).forEach(([k, el]) => {
-        if (!el) return;
-        if (k === mode) {
-          el.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-600 text-white transition';
-        } else {
-          el.className = 'px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-800 transition';
-        }
-      });
-      const legend = document.getElementById('risk-legend');
-      if (legend) {
-        legend.classList.toggle('hidden', mode !== 'risk');
-      }
-    }
-
-    document.getElementById('view-surface').onclick = () => setViewMode('surface');
-    document.getElementById('view-underground').onclick = () => setViewMode('underground');
-    document.getElementById('view-risk').onclick = () => setViewMode('risk');
-
-    function renderToolbar() {
-      const grid = document.getElementById('toolbar-grid');
-      grid.innerHTML = '';
-      for (const tool of TOOLS) {
-        const locked = state.level < tool.unlockLv;
-        const active = state.selectedTool === tool.id;
-        const btn = document.createElement('button');
-        btn.className = `flex flex-col items-center justify-center rounded-xl py-1.5 px-1 border text-center transition ${
-          locked
-            ? 'bg-slate-900/60 border-slate-800 opacity-50 cursor-not-allowed'
-            : active
-              ? 'bg-sky-900/80 border-sky-400 shadow-inner'
-              : 'bg-slate-800/80 border-slate-700 hover:bg-slate-700/80'
-        }`;
-        btn.innerHTML = `
-          <span class="text-sm leading-none">${locked ? '🔒' : tool.icon}</span>
-          <span class="text-[10px] font-bold text-slate-100 mt-0.5 truncate w-full">${tool.name}</span>
-          <span class="text-[9px] font-semibold ${tool.id === 'bulldoze' ? 'text-rose-300' : 'text-emerald-300'}">
-            ${locked ? `Lv.${tool.unlockLv}` : tool.id === 'bulldoze' ? 'Refund' : `$${tool.cost}`}
-          </span>
-        `;
-        btn.onclick = () => {
-          if (locked) {
-            toast(`Unlocks at City Level ${tool.unlockLv}!`, 'amber');
-            return;
-          }
-          state.selectedTool = tool.id;
-          document.getElementById('tool-hint').textContent = tool.hint;
-          if (tool.id === 'drain' && state.viewLayer === 'surface') {
-            setViewMode('underground');
-          }
-          renderToolbar();
-        };
-        grid.appendChild(btn);
-      }
-    }
-
-    function updateHUD() {
-      document.getElementById('hud-level-badge').textContent = `Lv.${state.level}`;
-      const xpPct = Math.min(100, Math.round((state.xp / (state.level * 120)) * 100));
-      document.getElementById('hud-xp-bar').style.width = `${xpPct}%`;
-
-      document.getElementById('hud-money').textContent = Math.floor(state.money).toLocaleString();
-      const incEl = document.getElementById('hud-income');
-      incEl.textContent = `(${state.netIncome >= 0 ? '+' : ''}${state.netIncome.toFixed(1)}/s)`;
-      incEl.className = `text-[10px] font-semibold tabular-nums ${state.netIncome >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-
-      document.getElementById('hud-pop').textContent = state.pop;
-      document.getElementById('hud-happy').textContent = `${state.happiness}%`;
-      document.getElementById('hud-happy-icon').textContent = state.happiness >= 75 ? '😊' : state.happiness >= 55 ? '🙂' : '😟';
-
-      const pEl = document.getElementById('hud-power');
-      pEl.textContent = `${state.powerUse}/${state.powerSupply}`;
-      pEl.className = `font-bold tabular-nums ${state.powerUse > state.powerSupply ? 'text-rose-400' : 'text-slate-100'}`;
-
-      const wEl = document.getElementById('hud-water');
-      wEl.textContent = `${state.waterUse}/${state.waterSupply}`;
-      wEl.className = `font-bold tabular-nums ${state.waterUse > state.waterSupply ? 'text-rose-400' : 'text-slate-100'}`;
-
-      // Weather pill
-      const pill = document.getElementById('weather-pill');
-      const wIcon = document.getElementById('weather-icon');
-      const wLabel = document.getElementById('weather-label');
-      const wSub = document.getElementById('weather-sub');
-      const secs = Math.max(0, Math.ceil(state.weather.timer));
-
-      if (state.weather.phase === 'clear') {
-        pill.className = 'bg-slate-800/95 border border-slate-700 rounded-xl px-2.5 py-1 flex items-center gap-1.5 text-xs';
-        wIcon.textContent = '☀️';
-        wLabel.textContent = 'Clear Sky';
-        wSub.textContent = state.weather.firstAlertDone ? `Next alert in ${secs}s` : `First alert in ${secs}s`;
-      } else if (state.weather.phase === 'warning') {
-        pill.className = 'bg-amber-950/95 border border-amber-400 rounded-xl px-2.5 py-1 flex items-center gap-1.5 text-xs alert-pulse';
-        wIcon.textContent = state.weather.kind === 'typhoon' ? '🌀' : '🌧️';
-        wLabel.textContent = state.weather.kind === 'typhoon' ? 'Typhoon Warning' : 'Rain Warning';
-        wSub.textContent = `Hits in ${secs}s`;
-      } else {
-        pill.className = 'bg-rose-950/95 border border-rose-500 rounded-xl px-2.5 py-1 flex items-center gap-1.5 text-xs alert-pulse';
-        wIcon.textContent = state.weather.kind === 'typhoon' ? '🌀' : '⛈️';
-        wLabel.textContent = state.weather.kind === 'typhoon' ? 'Typhoon Surge!' : 'Heavy Rain!';
-        wSub.textContent = `${secs}s remaining`;
-      }
-
-      // Goal strip
-      const gText = document.getElementById('goal-text');
-      const gLabel = document.getElementById('goal-progress-label');
-      const gBar = document.getElementById('goal-progress-bar');
-      const gReward = document.getElementById('goal-reward');
-
-      if (state.goalIndex >= GOALS.length) {
-        gText.textContent = 'All Resilience Goals Completed! Sandbox Mode Active';
-        gLabel.textContent = '4 / 4';
-        gBar.style.width = '100%';
-        gReward.textContent = 'Master Builder';
-      } else {
-        const g = GOALS[state.goalIndex];
-        const res = g.evaluate(state);
-        gText.textContent = g.title;
-        gLabel.textContent = res.label;
-        gBar.style.width = `${Math.min(100, Math.round(res.pct))}%`;
-        gReward.textContent = `+$${g.reward}`;
-      }
-    }
-
-    function applyToolAt(r, c, isDrag = false) {
-      const tile = state.grid[r][c];
+    function handleTileAction(r, c, edgeDir, isDrag) {
+      const tile = state.grid[r]?.[c];
       if (!tile) return;
 
       if (tile.isSea) {
-        if (!isDrag) toast('Column 9 is SEA — place Storm Drains & Floodgates on Column 8 to discharge!', 'sky');
+        if (!isDrag) toast('SEA tiles cannot be built on directly. Place Penstocks or Edge Barriers on adjacent land.', 'sky');
         return;
       }
 
-      // Clicking an existing Floodgate toggles it directly unless bulldozing
-      if (tile.hasGate && state.selectedTool !== 'bulldoze') {
-        if (!isDrag) {
-          tile.gateClosed = !tile.gateClosed;
-          sfx.playGate(tile.gateClosed);
-          openGateInspector(tile);
-          updateTelemetry({ r, c });
-        }
-        return;
-      }
-
-      // Clicking a damaged building opens quick repair unless bulldozing/laying drain
-      if (tile.damaged && state.selectedTool !== 'bulldoze' && state.selectedTool !== 'drain') {
-        if (!isDrag) openRepairInspector(tile);
-        return;
-      }
-
-      const tool = TOOLS.find(x => x.id === state.selectedTool);
+      const tool = TOOLS.find(t => t.id === state.selectedTool);
       if (!tool) return;
 
+      if (state.level < tool.unlockLv) {
+        if (!isDrag) toast(`Unlocks at City Lv.${tool.unlockLv}!`, 'amber');
+        return;
+      }
+
+      // Clicking an existing Penstock toggles OPEN / CLOSED when not bulldozing or placing another tool
+      if (!isDrag && tile.hasGate && tool.id !== 'bulldoze' && tool.id !== 'barrier' && tool.id !== 'drain') {
+        tile.gateClosed = !tile.gateClosed;
+        sfx.playGate(tile.gateClosed);
+        openInspector(r, c);
+        updateHUD();
+        saveGame();
+        return;
+      }
+
       if (tool.id === 'bulldoze') {
-        if (tile.hasGate) {
+        let refunded = 0;
+        if (tile.surface) {
+          const def = TOOLS.find(x => x.id === tile.surface);
+          refunded += Math.floor((def?.cost || 20) * 0.5);
+          tile.surface = null;
+          tile.flooded = false;
+          tile.damaged = false;
+        } else if (tile.hasGate) {
+          refunded += 65;
           tile.hasGate = false;
           tile.gateClosed = false;
-          state.money += 60;
-          sfx.playBulldoze();
-          closeInspector();
-        } else if (tile.surface) {
-          const prev = TOOLS.find(x => x.id === tile.surface);
-          tile.surface = null;
-          tile.damaged = false;
-          tile.flooded = false;
-          state.money += prev ? Math.floor(prev.cost * 0.5) : 20;
-          sfx.playBulldoze();
+        } else if (tile.hasPump) {
+          refunded += 230;
+          tile.hasPump = false;
+        } else if (tile.hasTank) {
+          refunded += 170;
+          tile.hasTank = false;
+          tile.tankStored = 0;
         } else if (tile.hasDrain) {
+          refunded += 20;
           tile.hasDrain = false;
-          state.money += 25;
-          sfx.playBulldoze();
+        } else if (edgeDir && hasEdgeBarrier(state.grid, r, c, edgeDir)) {
+          setEdgeBarrier(state.grid, r, c, edgeDir, false);
+          refunded += 15;
+        } else {
+          const anyDir = ['N', 'E', 'S', 'W'].find(d => hasEdgeBarrier(state.grid, r, c, d));
+          if (anyDir) {
+            setEdgeBarrier(state.grid, r, c, anyDir, false);
+            refunded += 15;
+          }
         }
+
+        if (refunded > 0) {
+          state.money += refunded;
+          sfx.playBulldoze();
+          recalcStats();
+          updateHUD();
+          saveGame();
+          toast(`Cleared (+$${refunded} refund)`, 'sky');
+        }
+        return;
+      }
+
+      if (tool.id === 'barrier') {
+        const dir = edgeDir || 'E';
+        if (hasEdgeBarrier(state.grid, r, c, dir)) {
+          if (!isDrag) {
+            openInspector(r, c);
+            toast('Edge Flood Barrier already installed on this border.', 'amber');
+          }
+          return;
+        }
+        if (state.money < tool.cost) {
+          if (!isDrag) toast(`Need $${tool.cost} for an Edge Flood Barrier!`, 'rose');
+          return;
+        }
+        state.money -= tool.cost;
+        setEdgeBarrier(state.grid, r, c, dir, true);
+        sfx.playBuild();
         recalcStats();
+        checkGoals();
         updateHUD();
+        saveGame();
+        if (!isDrag) {
+          openInspector(r, c);
+          toast(`🛡️ Edge Flood Barrier placed on ${dir} border!`, 'emerald');
+        }
         return;
       }
 
       if (tool.id === 'drain') {
-        if (tile.hasDrain) return;
+        if (tile.hasDrain) {
+          if (!isDrag) toast('Storm Drain already installed here.', 'amber');
+          return;
+        }
         if (state.money < tool.cost) {
-          if (!isDrag) toast(`Need $${tool.cost} for Storm Drain!`, 'rose');
+          if (!isDrag) toast(`Need $${tool.cost} for a Storm Drain!`, 'rose');
           return;
         }
         state.money -= tool.cost;
         tile.hasDrain = true;
-        sfx.playDrain();
+        sfx.playBuild();
         recalcStats();
         checkGoals();
         updateHUD();
+        saveGame();
         return;
       }
 
-      if (tool.id === 'floodgate') {
-        if (tile.hasGate) return;
+      if (tool.id === 'penstock') {
+        if (!isTileAdjacentToSea(state.grid, r, c)) {
+          toast('Place Penstocks on coastal land tiles directly bordering SEA!', 'amber');
+          return;
+        }
+        if (tile.hasGate) {
+          tile.gateClosed = !tile.gateClosed;
+          sfx.playGate(tile.gateClosed);
+          openInspector(r, c);
+          saveGame();
+          return;
+        }
         if (state.money < tool.cost) {
-          toast(`Need $${tool.cost} for Floodgate!`, 'rose');
+          toast(`Need $${tool.cost} for a Coastal Penstock!`, 'rose');
           return;
         }
         state.money -= tool.cost;
         tile.hasGate = true;
-        tile.hasDrain = true; // Auto-integrates with drain line
+        tile.hasDrain = true;
         tile.gateClosed = false;
-        sfx.playGate(false);
-        openGateInspector(tile);
+        sfx.playBuild();
         recalcStats();
         checkGoals();
         updateHUD();
+        saveGame();
+        openInspector(r, c);
+        toast('🚧 Penstock installed! Click it anytime to toggle OPEN / CLOSED.', 'emerald');
+        return;
+      }
+
+      if (tool.id === 'tank') {
+        if (tile.hasTank) {
+          toast('Storage Tank already installed here.', 'amber');
+          return;
+        }
+        if (state.money < tool.cost) {
+          toast(`Need $${tool.cost} for an Upstream Storage Tank!`, 'rose');
+          return;
+        }
+        state.money -= tool.cost;
+        tile.hasTank = true;
+        tile.hasDrain = true;
+        sfx.playBuild();
+        recalcStats();
+        checkGoals();
+        updateHUD();
+        saveGame();
+        toast('🛢️ Upstream Storage Tank installed! Absorbs rain runoff in a 3×3 zone.', 'sky');
+        return;
+      }
+
+      if (tool.id === 'pump') {
+        if (tile.hasPump) {
+          toast('Pumping Station already installed here.', 'amber');
+          return;
+        }
+        const nearSea = tile.c >= SEA_COL - 3 || (state.scenarioId === 'delta' && tile.r >= GRID_SIZE - 4);
+        if (!nearSea) {
+          toast('Place Pumping Stations downstream (within 3 tiles of SEA) for discharge!', 'amber');
+          return;
+        }
+        if (state.money < tool.cost) {
+          toast(`Need $${tool.cost} for Downstream Pumping Station!`, 'rose');
+          return;
+        }
+        state.money -= tool.cost;
+        tile.hasPump = true;
+        tile.hasDrain = true;
+        sfx.playBuild();
+        recalcStats();
+        checkGoals();
+        updateHUD();
+        saveGame();
+        toast('⚙️ Downstream Pumping Station active! Pumps water to SEA even against High Tide.', 'sky');
         return;
       }
 
@@ -1687,65 +2673,54 @@
       recalcStats();
       checkGoals();
       updateHUD();
+      saveGame();
     }
 
-    // Pointer & Camera Interaction
-    let pointerDown = false;
-    let isPanning = false;
-    let panStart = { x: 0, y: 0 };
-    let lastGrid = null;
+    let inspectedCoord = null;
 
-    canvas.addEventListener('contextmenu', e => e.preventDefault());
+    function openInspector(r, c) {
+      const tile = state.grid[r]?.[c];
+      if (!tile || !isLandTile(tile)) return;
+      inspectedCoord = { r, c };
+      const panel = document.getElementById('inspector-panel');
+      const title = document.getElementById('inspector-title');
+      const sub = document.getElementById('inspector-sub');
+      const toggleBtn = document.getElementById('inspector-toggle');
 
-    canvas.addEventListener('pointerdown', e => {
-      sfx.init();
-      pointerDown = true;
-      const rc = screenToGrid(e.clientX, e.clientY);
-      if (e.button === 2 || !rc) {
-        isPanning = true;
-        panStart = { x: e.clientX - cam.x, y: e.clientY - cam.y };
-        return;
+      panel.classList.remove('hidden');
+
+      if (tile.hasGate) {
+        title.textContent = `🚧 Penstock (${r}, ${c}) — ${tile.gateClosed ? 'CLOSED [Blocking Tide]' : 'OPEN [Draining to SEA]'}`;
+        sub.textContent = 'CLOSE during Typhoon surges to block seawater; keep OPEN during Rainstorms to drain inland runoff.';
+        toggleBtn.classList.remove('hidden');
+        toggleBtn.textContent = tile.gateClosed ? 'Open Penstock' : 'Close Penstock';
+        toggleBtn.className = tile.gateClosed
+          ? 'px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold transition shadow-sm'
+          : 'px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-extrabold transition shadow-sm';
+        toggleBtn.onclick = () => {
+          tile.gateClosed = !tile.gateClosed;
+          sfx.playGate(tile.gateClosed);
+          openInspector(r, c);
+          saveGame();
+        };
+      } else {
+        const activeEdges = ['N', 'E', 'S', 'W'].filter(d => tile.edges[d]);
+        title.textContent = `🛡️ Tile (${r}, ${c}) · Edge Barriers: ${activeEdges.length > 0 ? activeEdges.join(', ') : 'None'}`;
+        sub.textContent = 'Edge Barriers sit between tile borders to deflect overland flow and coastal surges without taking buildable space.';
+        toggleBtn.classList.add('hidden');
       }
-      isPanning = false;
-      lastGrid = rc;
-      applyToolAt(rc.r, rc.c, false);
-      updateTelemetry(rc);
-    });
+    }
 
-    canvas.addEventListener('pointermove', e => {
-      const rc = screenToGrid(e.clientX, e.clientY);
-      hoverTile = rc;
-      updateTelemetry(rc);
+    function closeInspector() {
+      inspectedCoord = null;
+      const panel = document.getElementById('inspector-panel');
+      if (panel) panel.classList.add('hidden');
+    }
 
-      if (!pointerDown) return;
-      if (isPanning) {
-        cam.x = e.clientX - panStart.x;
-        cam.y = e.clientY - panStart.y;
-        return;
-      }
-      const tool = TOOLS.find(x => x.id === state.selectedTool);
-      if (rc && tool && tool.drag && (!lastGrid || lastGrid.r !== rc.r || lastGrid.c !== rc.c)) {
-        lastGrid = rc;
-        applyToolAt(rc.r, rc.c, true);
-      }
-    });
+    document.getElementById('inspector-close').onclick = closeInspector;
 
-    window.addEventListener('pointerup', () => {
-      pointerDown = false;
-      isPanning = false;
-      lastGrid = null;
-    });
-
-    canvas.addEventListener('wheel', e => {
-      e.preventDefault();
-      const factor = e.deltaY < 0 ? 1.1 : 0.9;
-      cam.zoom = Math.max(0.55, Math.min(1.85, cam.zoom * factor));
-    }, { passive: false });
-
-    window.addEventListener('resize', resizeCanvas);
-
-    // Modal Helpers
     function openModal(title, bodyHtml, buttons) {
+      state.pausedByModal = true;
       document.getElementById('modal-title').textContent = title;
       document.getElementById('modal-body').innerHTML = bodyHtml;
       const footer = document.getElementById('modal-footer');
@@ -1765,74 +2740,220 @@
       state.pausedByModal = false;
     }
 
-    document.getElementById('modal-close').onclick = closeModal;
+    document.getElementById('modal-close').onclick = () => {
+      if (!state.gameOverTriggered) closeModal();
+    };
 
-    document.getElementById('btn-audio').onclick = () => {
-      const muted = sfx.toggleMute();
-      document.getElementById('btn-audio').textContent = muted ? '🔇' : '🔊';
+    // Canvas pointer & wheel interactions
+    let isDragging = false;
+    let isPanning = false;
+    let panStart = { x: 0, y: 0 };
+    let lastPaintKey = '';
+
+    canvas.addEventListener('pointerdown', (e) => {
+      sfx.init();
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const hit = screenToGrid(sx, sy);
+
+      if (e.button === 2 || !hit) {
+        isPanning = true;
+        panStart = { x: e.clientX - cam.x, y: e.clientY - cam.y };
+        return;
+      }
+
+      isDragging = true;
+      hoverTile = { r: hit.r, c: hit.c };
+      hoverEdge = hit.edge;
+      lastPaintKey = `${hit.r},${hit.c},${hit.edge}`;
+      handleTileAction(hit.r, hit.c, hit.edge, false);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+
+      if (isPanning) {
+        cam.x = e.clientX - panStart.x;
+        cam.y = e.clientY - panStart.y;
+        return;
+      }
+
+      const hit = screenToGrid(sx, sy);
+      if (hit) {
+        hoverTile = { r: hit.r, c: hit.c };
+        hoverEdge = hit.edge;
+        updateTelemetry(hit);
+
+        if (isDragging) {
+          const key = `${hit.r},${hit.c},${hit.edge}`;
+          if (key !== lastPaintKey) {
+            lastPaintKey = key;
+            handleTileAction(hit.r, hit.c, hit.edge, true);
+          }
+        }
+      } else {
+        hoverTile = null;
+        hoverEdge = null;
+        updateTelemetry(null);
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      isDragging = false;
+      isPanning = false;
+      lastPaintKey = '';
+    });
+
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.1 : 0.9;
+      cam.zoom = Math.max(0.55, Math.min(2.1, cam.zoom * factor));
+    }, { passive: false });
+
+    // Top bar & zoom controls
+    document.getElementById('tab-surface').onclick = () => setViewMode('surface');
+    document.getElementById('tab-underground').onclick = () => setViewMode('underground');
+    document.getElementById('tab-risk').onclick = () => setViewMode('risk');
+
+    document.getElementById('btn-zoom-in').onclick = () => {
+      cam.zoom = Math.min(2.1, cam.zoom * 1.15);
+    };
+    document.getElementById('btn-zoom-out').onclick = () => {
+      cam.zoom = Math.max(0.55, cam.zoom * 0.85);
+    };
+    document.getElementById('btn-center').onclick = () => centerCamera();
+
+    document.getElementById('btn-speed').onclick = () => {
+      const speeds = [1, 1.5, 2];
+      const next = speeds[(speeds.indexOf(state.simSpeed) + 1) % speeds.length];
+      state.simSpeed = next;
+      document.getElementById('btn-speed').textContent = `${next}x`;
+    };
+
+    document.getElementById('btn-mute').onclick = () => {
+      sfx.muted = !sfx.muted;
+      document.getElementById('btn-mute').textContent = sfx.muted ? '🔇' : '🔊';
+    };
+
+    document.getElementById('btn-help').onclick = () => {
+      openModal(
+        '📖 Sponge-City Flood Resilience Guide',
+        `<div class="space-y-2 text-xs text-slate-600">
+           <p><strong>1. Terrain & Flood Risk Map:</strong> Green ridges (Elev 2) shed rainwater downhill. Amber mid-tiles and Red coastal basins (Elev 0) flood unless drained or walled.</p>
+           <p><strong>2. Edge Flood Barriers ($35):</strong> Snap onto borders between tiles to block coastal surge and overland flow without taking buildable land.</p>
+           <p><strong>3. Storm Drains ($45) & Penstocks ($130):</strong> Link buildings to SEA outfalls. <strong>CLOSE Penstocks</strong> during Typhoons to block seawater; keep <strong>OPEN</strong> during Rainstorms to drain runoff.</p>
+           <p><strong>4. Storage Tanks ($340) & Pumping Stations ($460):</strong> Tanks absorb upstream rain in a 3×3 radius; downstream Pumps force water to SEA even when Penstocks are closed.</p>
+         </div>`,
+        [
+          {
+            label: 'Got It',
+            className: 'px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold shadow-sm',
+            onClick: () => closeModal()
+          }
+        ]
+      );
     };
 
     document.getElementById('btn-reset').onclick = () => {
       state.pausedByModal = true;
       openModal(
-        'Reset City?',
-        '<p class="text-slate-300">Start a fresh 10×10 coastal city with $1,200 and reset all 4 resilience goals?</p>',
+        'Scenario & City Options',
+        '<p class="text-slate-600">Would you like to restart the current scenario or return to the Scenario Selection Title Screen?</p>',
         [
           {
             label: 'Cancel',
-            className: 'px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold',
+            className: 'px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold',
             onClick: () => closeModal()
           },
           {
-            label: 'Reset All',
-            className: 'px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold',
+            label: 'Restart Scenario',
+            className: 'px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold shadow-sm',
             onClick: () => {
-              initFreshSession();
-              vehicles = [];
-              raindrops = [];
-              splashParticles = [];
-              closeInspector();
-              centerCamera();
-              setViewMode('surface');
-              sfx.resetAudio();
-              document.getElementById('tool-hint').textContent = TOOLS[2].hint;
-              updateTelemetry(null);
-              recalcStats();
-              renderToolbar();
-              updateHUD();
               closeModal();
-              toast('Fresh 10×10 city ready!', 'sky');
+              sfx.resetAudio();
+              startScenario(state.scenarioId);
+            }
+          },
+          {
+            label: 'Scenario Menu',
+            className: 'px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold shadow-sm',
+            onClick: () => {
+              closeModal();
+              state.pausedByModal = true;
+              refreshContinueButton();
+              document.getElementById('title-screen').classList.remove('hidden');
             }
           }
         ]
       );
     };
 
+    document.querySelectorAll('.scenario-card').forEach(btn => {
+      btn.onclick = () => {
+        sfx.init();
+        startScenario(btn.dataset.scenario || 'bay');
+      };
+    });
+
+    document.getElementById('btn-continue-save').onclick = () => {
+      sfx.init();
+      if (loadSavedGame()) {
+        vehicles = [];
+        pedestrians = [];
+        raindrops = [];
+        splashParticles = [];
+        closeInspector();
+        centerCamera();
+        setViewMode('surface');
+        const activeToolDef = TOOLS.find(x => x.id === state.selectedTool) || TOOLS[2];
+        document.getElementById('tool-hint').textContent = activeToolDef.hint;
+        updateTelemetry(null);
+        recalcStats();
+        renderToolbar();
+        updateHUD();
+        state.pausedByModal = false;
+        document.getElementById('title-screen').classList.add('hidden');
+        toast(`Resumed ${SCENARIOS[state.scenarioId]?.name || 'Saved City'}!`, 'emerald');
+      }
+    };
+
     // =========================================================================
     // 8. MAIN SIMULATION & RENDER LOOP
     // =========================================================================
-    let last = performance.now(), tickAcc = 0, hydroAcc = 0;
+    let last = performance.now(), tickAcc = 0, hydroAcc = 0, autosaveAcc = 0;
 
     function loop(now) {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
 
       if (!state.pausedByModal) {
-        tickAcc += dt;
-        hydroAcc += dt;
+        const simDt = dt * state.simSpeed;
+        tickAcc += simDt;
+        hydroAcc += simDt;
+        autosaveAcc += dt;
 
-        if (hydroAcc >= 0.5) {
-          hydroAcc = 0;
+        while (hydroAcc >= 0.5) {
+          hydroAcc -= 0.5;
           stepHydrology();
         }
 
-        if (tickAcc >= 1.0) {
-          tickAcc = 0;
+        while (tickAcc >= 1.0) {
+          tickAcc -= 1.0;
           stepWeather(1.0);
           recalcStats();
-          state.money = Math.max(0, state.money + state.netIncome);
+          state.money += state.netIncome;
           checkGoals();
           updateHUD();
+        }
+
+        if (autosaveAcc >= 8.0) {
+          autosaveAcc = 0;
+          saveGame();
         }
       }
 
@@ -1842,17 +2963,19 @@
     }
 
     window.onload = function () {
-      initFreshSession();
       resizeCanvas();
       centerCamera();
+      state.grid = createMap('bay');
+      state.pausedByModal = true;
       setViewMode('surface');
       const activeToolDef = TOOLS.find(x => x.id === state.selectedTool) || TOOLS[2];
       document.getElementById('tool-hint').textContent = activeToolDef.hint;
       updateTelemetry(null);
       recalcStats();
-      checkGoals();
       renderToolbar();
       updateHUD();
+      refreshContinueButton();
+      document.getElementById('title-screen').classList.remove('hidden');
       requestAnimationFrame(loop);
     };
   </script>
